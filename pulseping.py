@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "3.3"
+VERSION = "3.4"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -216,7 +216,7 @@ nav button.on{color:var(--orange)}
 #sheet.on{transform:none}
 #sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 12px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.dacts{display:flex;gap:6px;margin-top:10px}
+.dacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:10px}
 #discbtn{flex:none;font-weight:800;padding:0 16px}
 #pulsebtn{flex:1;font-weight:800;letter-spacing:.08em;margin-left:auto}
 .dd{position:relative}
@@ -249,7 +249,7 @@ nav button.on{color:var(--orange)}
 .dlb{display:none;padding:0 12px 12px}
 .dl.open .dlb{display:block}
 .dl.open{background:rgba(73,208,255,.04)}
-.dacts .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:12px;white-space:nowrap;text-align:center;justify-content:center}
+.dacts .btn{min-width:0;padding:8px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;justify-content:center;box-sizing:border-box;width:100%}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#132f58;border:1px solid var(--line2);padding:9px 14px;border-radius:10px;
   z-index:50;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
