@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.1"
+VERSION = "1.2"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -1957,6 +1957,56 @@ def viewer_add(ip, user, pwd, url="", name=""):
     return cam
 
 
+NVR_TPL = [
+    ("Hikvision", "/Streaming/Channels/{c}01", "/Streaming/Channels/{c}02", "/ISAPI/Streaming/channels/{c}01/picture"),
+    ("Dahua", "/cam/realmonitor?channel={c}&subtype=0", "/cam/realmonitor?channel={c}&subtype=1",
+     "/cgi-bin/snapshot.cgi?channel={c}"),
+    ("Uniview", "/unicast/c{c}/s0/live", "/unicast/c{c}/s1/live", ""),
+]
+
+
+def viewer_nvr(ip, user, pwd, maxch=32):
+    """Detecta los canales con imagen de un grabador (NVR/DVR) y los añade al visor."""
+    ip = ip.strip()
+    maxch = max(1, min(64, int(maxch or 32)))
+    d = DISCOVERED.get(ip, {})
+    vend = d.get("vendor") or vendor_of(d.get("mac")) or vendor_of(neighbors().get(ip)) or ""
+    order = sorted(NVR_TPL, key=lambda t: t[0] != vend and not (vend in ("Imou",) and t[0] == "Dahua"))
+    tpl, last = None, None
+    for t in order:
+        r = rtsp_check("rtsp://%s:554%s" % (ip, t[2].format(c=1)), user, pwd)
+        last = r
+        if r["code"] == 401:
+            raise ValueError("Usuario o contraseña incorrectos en el grabador")
+        if r["ok"]:
+            tpl = t
+            break
+        if r["error"] and r["error"].startswith("Sin conexión"):
+            raise ValueError("El grabador %s no responde en RTSP (puerto 554)" % ip)
+    if not tpl:
+        raise ValueError("No reconozco las rutas de vídeo de este grabador (%s)" % ((last or {}).get("error") or "?"))
+    name, pmain, psub, psnap = tpl
+
+    def probe(c):
+        if c == 1:
+            return c, True
+        return c, rtsp_check("rtsp://%s:554%s" % (ip, psub.format(c=c)), user, pwd, timeout=3)["ok"]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        found = sorted(c for c, ok in ex.map(probe, range(1, maxch + 1)) if ok)
+    for k in [k for k, v in VIEW.items() if v["ip"] == ip]:
+        VIEW.pop(k)
+    cams = []
+    for c in found:
+        _VIEW_SEQ[0] += 1
+        cid = str(_VIEW_SEQ[0])
+        cam = dict(id=cid, ip=ip, user=user, name="CH%d" % c, vendor=name, channel=c, group=ip, note="",
+                   main="rtsp://%s:554%s" % (ip, pmain.format(c=c)), sub="rtsp://%s:554%s" % (ip, psub.format(c=c)),
+                   snap=("http://%s%s" % (ip, psnap.format(c=c))) if psnap else "")
+        VIEW[cid] = dict(cam, pwd=pwd)
+        cams.append(cam)
+    return dict(ip=ip, vendor=name, channels=found, cams=cams)
+
+
 def viewer_public():
     return [{k: v for k, v in c.items() if k != "pwd"} for c in VIEW.values()]
 
@@ -2550,6 +2600,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/viewer/add":
                 return self._send(200, viewer_add(b["ip"], b.get("user", ""), b.get("pass", ""), b.get("url", ""),
                                                   b.get("name", "")))
+            if u.path == "/api/viewer/nvr":
+                return self._send(200, viewer_nvr(b["ip"], b.get("user", ""), b.get("pass", ""), b.get("max", 32)))
+            if u.path == "/api/viewer/clear":
+                VIEW.clear()
+                return self._send(200, {"ok": True})
             if u.path == "/api/viewer/del":
                 VIEW.pop(str(b.get("id")), None)
                 return self._send(200, {"ok": True})

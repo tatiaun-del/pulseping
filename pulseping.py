@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.1"
+VERSION = "1.2"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -223,6 +223,10 @@ nav button.on{color:var(--orange)}
 /* visor */
 .vgrid{display:grid;gap:6px;grid-template-columns:1fr 1fr}
 .vgrid.one{grid-template-columns:1fr}
+.vgrid.nine{grid-template-columns:1fr 1fr 1fr;gap:4px}
+.vgrid.nine .vbtn{display:none}
+.vgrid.nine .vbar{padding:3px 5px;font-size:10.5px}
+.vt img{cursor:pointer}
 .vt{position:relative;background:#020A16;border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:16/9}
 .vt img{width:100%;height:100%;object-fit:contain;display:block}
 .vt .vbar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:5px 7px;font-size:11.5px;
@@ -322,7 +326,7 @@ nav button.on{color:var(--orange)}
 <section class="tab" id="t-view">
   <div class="card">
     <div class="row"><h2 class="grow">Visor de cámaras</h2>
-      <div class="seg" id="vlay" style="width:116px"><button data-n="1">1</button><button class="on" data-n="4">4</button></div></div>
+      <div class="seg" id="vlay" style="width:150px"><button data-n="1">1</button><button class="on" data-n="4">4</button><button data-n="9">9</button></div></div>
     <div class="row" style="margin-top:10px">
       <div class="grow"><label class="f">IP de la cámara</label><input type="text" id="vip" class="mono" placeholder="192.168.1.64" inputmode="decimal"></div>
     </div>
@@ -333,8 +337,10 @@ nav button.on{color:var(--orange)}
     <details style="margin-top:8px"><summary class="small mute" style="cursor:pointer">URL RTSP manual (opcional)</summary>
       <input type="text" id="vurl" class="mono" placeholder="rtsp://192.168.1.64:554/Streaming/Channels/101" style="margin-top:6px"></details>
     <button class="btn pri big" id="vaddbtn" style="margin-top:10px" onclick="addView()">VER CÁMARA</button>
+    <button class="btn cy" id="vnvrbtn" style="width:100%;margin-top:8px" onclick="addNVR()">Grabador (NVR/DVR): ver todos los canales</button>
     <div id="vinfo" class="tip"></div>
   </div>
+  <div class="row" id="vpages" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"></div>
   <div id="vgrid" class="vgrid"></div>
 </section>
 
@@ -1180,44 +1186,60 @@ function drawSpeed(){
 }
 
 /* ---------------- Visor ---------------- */
-let VCAMS=[], VFF=false, VLAY=LS.get("vlay",4), vTimer=null, vOn=false;
-$$("#vlay button").forEach(b=>{ b.classList.toggle("on",+b.dataset.n===VLAY); b.onclick=()=>{ VLAY=+b.dataset.n; LS.set("vlay",VLAY);
-  $$("#vlay button").forEach(x=>x.classList.toggle("on",x===b)); renderView(true); }; });
+let VCAMS=[], VFF=false, VLAY=LS.get("vlay",4), VPAGE=0, vTimer=null, vOn=false, vGen=0;
+$$("#vlay button").forEach(b=>{ b.classList.toggle("on",+b.dataset.n===VLAY); b.onclick=()=>setLay(+b.dataset.n); });
+function setLay(n,page){ VLAY=n; LS.set("vlay",n); VPAGE=page||0; $$("#vlay button").forEach(x=>x.classList.toggle("on",+x.dataset.n===n)); renderView(true); }
 function goView(ip){ closeSheet(); showTab("view"); $("#vip").value=ip; $("#vuser").value=val("cuser")||"admin"; $("#vpass").value=$("#cpass")?$("#cpass").value:""; $("#vpass").focus(); }
 async function loadView(){ try{ const r=await api("/api/viewer"); VCAMS=r.cams||[]; VFF=!!r.ffmpeg; }catch(e){} renderView(true); }
-function viewActive(on){ vOn=on; if(on) loadView(); else { clearInterval(vTimer); $$("#vgrid img").forEach(i=>i.removeAttribute("src")); } }
+function viewActive(on){ vOn=on; if(on) loadView(); else { vGen++; clearInterval(vTimer); $$("#vgrid img").forEach(i=>i.removeAttribute("src")); } }
 async function addView(){
   const ip=val("vip"); if(!ip){ toast("Pon la IP de la cámara"); return; }
   const b=$("#vaddbtn"); busy(b,true," Buscando el vídeo…");
   try{ const c=await api("/api/viewer/add",{ip,user:val("vuser"),pass:$("#vpass").value,url:val("vurl")});
-    VCAMS=VCAMS.filter(x=>x.id!==c.id).concat([c]); if(c.note) toast(c.note); $("#vip").value=""; $("#vurl").value="";
-    await loadView(); }catch(e){ toast(e.message); }
+    if(c.note) toast(c.note); $("#vurl").value=""; await loadView(); VPAGE=Math.floor((VCAMS.length-1)/VLAY); renderView(true); }catch(e){ toast(e.message); }
+  busy(b,false);
+}
+async function addNVR(){
+  const ip=val("vip"); if(!ip){ toast("Pon la IP del grabador"); return; }
+  const b=$("#vnvrbtn"); busy(b,true," Buscando canales (hasta 32)…");
+  try{ const r=await api("/api/viewer/nvr",{ip,user:val("vuser"),pass:$("#vpass").value});
+    toast(r.vendor+": "+r.channels.length+" canales con imagen"); await loadView();
+    setLay(r.channels.length>4?9:4, 0); }catch(e){ toast(e.message); }
   busy(b,false);
 }
 async function delView(id){ await api("/api/viewer/del",{id}); VCAMS=VCAMS.filter(c=>c.id!==id); renderView(true); }
-function frameSrc(c){
+async function clearView(){ await api("/api/viewer/clear",{}); VCAMS=[]; VPAGE=0; renderView(true); }
+function camLabel(c){ if(c.channel && VLAY===9) return c.name; return c.channel ? c.name+" · "+c.ip : (c.name&&c.name!==c.ip ? c.name+" · "+c.ip : c.ip); }
+function frameSrc(c, mode){
   if(DEMO) return Mock.frame(c);
-  if(VFF) return VLAY===1 ? "/api/live?id="+c.id+"&q=main&w=1280&fps=10" : "/api/live?id="+c.id+"&q=sub&w=640&fps=8";
-  return "/api/snap?id="+c.id+"&t="+Date.now();
+  if(mode==="snap" || !VFF) return "/api/snap?id="+c.id+"&t="+Date.now();
+  return VLAY===1 ? "/api/live?id="+c.id+"&q=main&w=1280&fps=10" : "/api/live?id="+c.id+"&q=sub&w=640&fps=6";
 }
-function renderView(full){
-  clearInterval(vTimer);
-  const g=$("#vgrid"); g.classList.toggle("one",VLAY===1);
-  $("#vinfo").innerHTML = VCAMS.length ? (VFF||DEMO ? "Vídeo en directo. Toca ⤢ para pantalla completa." :
-    "Sin ffmpeg: se muestra una imagen por segundo. Para vídeo fluido: <b class='mono'>pkg install ffmpeg</b>") :
-    "Pon la IP y la contraseña. PulsePing busca el stream por ONVIF; si no, usa la ruta típica de la marca.";
+function renderView(){
+  vGen++; const gen=vGen; clearInterval(vTimer);
+  const g=$("#vgrid"); g.className="vgrid"+(VLAY===1?" one":VLAY===9?" nine":"");
+  const pages=Math.max(1,Math.ceil(VCAMS.length/VLAY)); if(VPAGE>=pages) VPAGE=pages-1;
+  const mode = VLAY===9 ? "snap" : "live";
+  $("#vinfo").innerHTML = !VCAMS.length ? "Cámara: pon la IP y la contraseña. Grabador: pon su IP y pulsa <b>ver todos los canales</b>." :
+    (VLAY===9 ? "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo." :
+     (VFF||DEMO ? "Vídeo en directo. Toca una imagen para verla grande." : "Sin ffmpeg: una imagen por segundo. Para vídeo fluido: <b class='mono'>pkg install ffmpeg</b>"));
+  $("#vpages").innerHTML = VCAMS.length ? (pages>1 ? Array.from({length:pages},(_,i)=>{ const a=VCAMS[i*VLAY], z=VCAMS[Math.min(VCAMS.length,(i+1)*VLAY)-1];
+      return '<span class="pg'+(i===VPAGE?' on':'')+'" onclick="VPAGE='+i+';renderView()">'+esc(VLAY===1?a.name:(a.channel&&z.channel?a.name+"–"+z.name:(i+1)))+'</span>'; }).join("") : "")+
+      '<span class="grow"></span><button class="btn sm" onclick="clearView()">Quitar todas</button>' : "";
   if(!VCAMS.length){ g.innerHTML='<div class="card empty vempty">Ninguna cámara en el visor.<br>Añade una arriba o pulsa <b>Ver vídeo</b> en la pestaña Cámaras.</div>'; return; }
-  const list = VLAY===1 ? VCAMS.slice(-1) : VCAMS.slice(-4);
-  g.innerHTML=list.map(c=>'<div class="vt" id="vt'+c.id+'"><img alt="'+esc(c.name)+'" data-id="'+c.id+'">'+
-    '<div class="vmsg">Cargando…</div><div class="vbar"><span class="live"></span><b class="grow">'+esc(c.name||c.ip)+(c.name!==c.ip?' · '+esc(c.ip):'')+'</b>'+
+  const list=VCAMS.slice(VPAGE*VLAY, VPAGE*VLAY+VLAY);
+  g.innerHTML=list.map(c=>'<div class="vt" id="vt'+c.id+'"><img alt="" data-id="'+c.id+'">'+
+    '<div class="vmsg">Cargando…</div><div class="vbar"><span class="live"></span><b class="grow">'+esc(camLabel(c))+'</b>'+
     '<button class="vbtn" title="Pantalla completa" onclick="vFull(\''+c.id+'\')">⤢</button>'+
     (VLAY===1?'<button class="vbtn" title="Abrir en VLC" onclick="vVLC(\''+c.id+'\')">VLC</button>':'')+
-    '<button class="vbtn" title="Quitar" onclick="delView(\''+c.id+'\')">✕</button></div></div>').join("")+
-    (VCAMS.length>list.length?'<div class="small mute" style="grid-column:1/-1">'+(VCAMS.length-list.length)+' cámara(s) más. Quita alguna para verlas.</div>':'');
-  list.forEach(c=>{ const im=document.querySelector('#vt'+c.id+' img'), m=im.nextElementSibling;
-    im.onload=()=>{ m.style.display="none"; }; im.onerror=()=>{ m.style.display=""; m.textContent="Sin imagen. Revisa usuario, contraseña o la URL."+(c.note?" ("+c.note+")":""); };
-    if(vOn) im.src=frameSrc(c); });
-  if(vOn && (DEMO || !VFF)) vTimer=setInterval(()=>{ list.forEach(c=>{ const im=document.querySelector('#vt'+c.id+' img'); if(im) im.src=frameSrc(c); }); }, DEMO?250:1000);
+    '<button class="vbtn" title="Quitar" onclick="delView(\''+c.id+'\')">✕</button></div></div>').join("");
+  list.forEach((c,k)=>{ const im=document.querySelector('#vt'+c.id+' img'), m=im.nextElementSibling;
+    im.onclick=()=>{ if(VLAY!==1) setLay(1, VCAMS.indexOf(c)); else setLay(LS.get("vlast",4)>1?LS.get("vlast",4):4, Math.floor(VCAMS.indexOf(c)/4)); };
+    const again=()=>{ if(gen!==vGen||!vOn) return; setTimeout(()=>{ if(gen===vGen&&vOn) im.src=frameSrc(c,mode); }, DEMO?300:(mode==="snap"?2000:1000)); };
+    im.onload=()=>{ m.style.display="none"; if(mode==="snap"||DEMO||!VFF) again(); };
+    im.onerror=()=>{ m.style.display=""; m.textContent="Sin imagen. Revisa usuario, contraseña o la URL."+(c.note?" ("+c.note+")":""); if(mode==="snap") again(); };
+    if(vOn) setTimeout(()=>{ if(gen===vGen) im.src=frameSrc(c,mode); }, mode==="snap"?k*150:0); });
+  if(VLAY>1) LS.set("vlast",VLAY);
 }
 function vFull(id){ const e=document.getElementById("vt"+id); if(document.fullscreenElement) document.exitFullscreen(); else if(e.requestFullscreen) e.requestFullscreen(); }
 function vVLC(id){ const c=VCAMS.find(x=>x.id===id); if(c) openVLC(withCreds(c.main,c.user,$("#vpass").value)); }
@@ -1375,6 +1397,10 @@ const Mock = (()=>{
     if(!d||!b.ip.startsWith(net)) throw new Error("La cámara "+b.ip+" no responde");
     const c={id:String(++vseq),ip:b.ip,name:d.n||b.ip,vendor:d.v,user:b.user,main:"rtsp://"+b.ip+":554/Streaming/Channels/101",sub:"rtsp://"+b.ip+":554/Streaming/Channels/102",note:""};
     vc.push(c); return c; };
+  R["/api/viewer/nvr"]=async b=>{ await sleep(1500); vc=vc.filter(c=>c.ip!==b.ip); const ch=[1,2,3,4,5,6,7,8];
+    ch.forEach(n=>vc.push({id:String(++vseq),ip:b.ip,name:"CH"+n,channel:n,vendor:"Hikvision",main:"rtsp://"+b.ip+":554/Streaming/Channels/"+n+"01",sub:"",note:""}));
+    return {ip:b.ip,vendor:"Hikvision",channels:ch,cams:vc.filter(c=>c.ip===b.ip)}; };
+  R["/api/viewer/clear"]=()=>{ vc=[]; return {ok:true}; };
   R["/api/viewer/del"]=b=>{ vc=vc.filter(c=>c.id!==String(b.id)); return {ok:true}; };
   /* fotogramas sintéticos para la demo */
   const SC=["#2a4d3a","#3b4a5e","#4b3d2e","#25404f"];
@@ -3325,6 +3351,56 @@ def viewer_add(ip, user, pwd, url="", name=""):
     return cam
 
 
+NVR_TPL = [
+    ("Hikvision", "/Streaming/Channels/{c}01", "/Streaming/Channels/{c}02", "/ISAPI/Streaming/channels/{c}01/picture"),
+    ("Dahua", "/cam/realmonitor?channel={c}&subtype=0", "/cam/realmonitor?channel={c}&subtype=1",
+     "/cgi-bin/snapshot.cgi?channel={c}"),
+    ("Uniview", "/unicast/c{c}/s0/live", "/unicast/c{c}/s1/live", ""),
+]
+
+
+def viewer_nvr(ip, user, pwd, maxch=32):
+    """Detecta los canales con imagen de un grabador (NVR/DVR) y los añade al visor."""
+    ip = ip.strip()
+    maxch = max(1, min(64, int(maxch or 32)))
+    d = DISCOVERED.get(ip, {})
+    vend = d.get("vendor") or vendor_of(d.get("mac")) or vendor_of(neighbors().get(ip)) or ""
+    order = sorted(NVR_TPL, key=lambda t: t[0] != vend and not (vend in ("Imou",) and t[0] == "Dahua"))
+    tpl, last = None, None
+    for t in order:
+        r = rtsp_check("rtsp://%s:554%s" % (ip, t[2].format(c=1)), user, pwd)
+        last = r
+        if r["code"] == 401:
+            raise ValueError("Usuario o contraseña incorrectos en el grabador")
+        if r["ok"]:
+            tpl = t
+            break
+        if r["error"] and r["error"].startswith("Sin conexión"):
+            raise ValueError("El grabador %s no responde en RTSP (puerto 554)" % ip)
+    if not tpl:
+        raise ValueError("No reconozco las rutas de vídeo de este grabador (%s)" % ((last or {}).get("error") or "?"))
+    name, pmain, psub, psnap = tpl
+
+    def probe(c):
+        if c == 1:
+            return c, True
+        return c, rtsp_check("rtsp://%s:554%s" % (ip, psub.format(c=c)), user, pwd, timeout=3)["ok"]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        found = sorted(c for c, ok in ex.map(probe, range(1, maxch + 1)) if ok)
+    for k in [k for k, v in VIEW.items() if v["ip"] == ip]:
+        VIEW.pop(k)
+    cams = []
+    for c in found:
+        _VIEW_SEQ[0] += 1
+        cid = str(_VIEW_SEQ[0])
+        cam = dict(id=cid, ip=ip, user=user, name="CH%d" % c, vendor=name, channel=c, group=ip, note="",
+                   main="rtsp://%s:554%s" % (ip, pmain.format(c=c)), sub="rtsp://%s:554%s" % (ip, psub.format(c=c)),
+                   snap=("http://%s%s" % (ip, psnap.format(c=c))) if psnap else "")
+        VIEW[cid] = dict(cam, pwd=pwd)
+        cams.append(cam)
+    return dict(ip=ip, vendor=name, channels=found, cams=cams)
+
+
 def viewer_public():
     return [{k: v for k, v in c.items() if k != "pwd"} for c in VIEW.values()]
 
@@ -3918,6 +3994,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/viewer/add":
                 return self._send(200, viewer_add(b["ip"], b.get("user", ""), b.get("pass", ""), b.get("url", ""),
                                                   b.get("name", "")))
+            if u.path == "/api/viewer/nvr":
+                return self._send(200, viewer_nvr(b["ip"], b.get("user", ""), b.get("pass", ""), b.get("max", 32)))
+            if u.path == "/api/viewer/clear":
+                VIEW.clear()
+                return self._send(200, {"ok": True})
             if u.path == "/api/viewer/del":
                 VIEW.pop(str(b.get("id")), None)
                 return self._send(200, {"ok": True})
