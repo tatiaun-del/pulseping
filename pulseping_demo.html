@@ -200,12 +200,40 @@ nav button.on{color:var(--orange)}
 .vt:fullscreen{border:0;border-radius:0;aspect-ratio:auto}
 .vempty{grid-column:1/-1;aspect-ratio:auto}
 @media (min-width:600px){ .grid{gap:10px} .led .oct{font-size:20px} }
+/* ---- limpieza: más compacto ---- */
+html,body{font-size:14px}
+.card{padding:10px 11px;margin-bottom:8px;border-radius:12px;background:rgba(14,42,82,.55);border-color:rgba(36,73,125,.6)}
+h2{font-size:15.5px}
+h3{font-size:12px}
+label.f{font-size:11px;margin-bottom:3px}
+input,select{min-height:40px;padding:7px 10px;border-radius:9px}
+.btn{min-height:40px}
+.btn.sm{min-height:36px}
+.big{min-height:46px;font-size:16px}
+.seg button{min-height:34px;font-size:13px}
+.chip{padding:6px 11px;font-size:12.5px}
+.tip{margin:6px 2px 8px;font-size:12px}
+.legend{font-size:11px;gap:10px;margin-top:6px}
+.demo{font-size:11px;padding:2px}
+.logo{font-size:17px}
+.brand .by{font-size:8.5px}
+.pill{font-size:12px;padding:5px 10px}
+.stats b{font-size:15px}
+.fab{display:grid;grid-template-columns:34px 1fr auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.fab .mk{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:800;font-size:13px;color:#fff}
+.fab b{font-family:var(--head);font-size:14px}
+.fab .ip{font-family:var(--mono);font-size:13px;color:var(--orange)}
+.fab .cr{font-size:12px;color:var(--silver)}
+.fab .nt{grid-column:2/4;font-size:11.5px;color:var(--mute)}
+.fab .ac{display:flex;gap:6px}
+.fab .btn{min-height:32px;padding:0 10px;font-size:12.5px}
+.chip.add{border-style:dashed;color:var(--mute)}
 @media print{ nav,header,#sheet,#shade{display:none} }
 </style>
 </head>
 <body>
 <div id="updbar" class="demo" hidden onclick="showTab('tools');selTool('util')">Hay una versión nueva de PulsePing · toca para actualizar</div>
-<div id="demobar" class="demo" hidden>MODO DEMO · datos simulados (en el móvil con Termux verás tu red real)</div>
+<div id="demobar" class="demo" hidden>DEMO · datos simulados</div>
 <header>
   <div class="brand"><div class="wm"><div class="logo"><i></i><span>Pulse<b>Ping</b></span></div><div class="by">by Pulsar Vertex</div></div></div>
   <div class="pill" id="linkpill" onclick="showLink()"><span class="dot" id="linkdot"></span><span id="linktxt">Comprobando enlace…</span></div>
@@ -224,14 +252,11 @@ nav button.on{color:var(--orange)}
       <div><label class="f">Desde</label><input type="number" id="from" value="1" min="0" max="255" inputmode="numeric"></div>
       <div><label class="f">Hasta</label><input type="number" id="to" value="254" min="0" max="255" inputmode="numeric"></div>
     </div>
-    <label class="f" style="margin-top:10px">Biblioteca de rangos</label>
-    <div class="chips" id="presets"></div>
-    <div class="row wrap" style="margin-top:8px">
+    <div class="chips" id="presets" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
       <label class="chk"><input type="checkbox" id="cont" checked> Continuo</label>
       <div class="row" style="gap:6px"><span class="small mute">cada</span>
-        <input type="number" id="ival" value="2" min="1" max="3600" step="1" inputmode="numeric" style="width:70px;min-height:38px;padding:6px 8px;text-align:center"><span class="small mute">s</span></div>
-      <button class="btn sm" style="margin-left:auto" onclick="netSheet(normPref(val('pref')))">Tarjeta de red</button>
-      <button class="btn sm" onclick="savePreset()">+ Guardar rango</button>
+        <input type="number" id="ival" value="2" min="1" max="3600" step="1" inputmode="numeric" style="width:60px;min-height:36px;padding:4px 6px;text-align:center"><span class="small mute">s</span></div>
     </div>
     <button class="btn pri big" id="pulsebtn" style="margin-top:8px" onclick="togglePulse()">PULSE</button>
   </div>
@@ -248,38 +273,31 @@ nav button.on{color:var(--orange)}
   <div class="pages" id="pages"></div>
   <div class="grid" id="grid"></div>
   <div class="legend">
-    <span><i class="lg" style="background:var(--orange);box-shadow:0 0 6px var(--orange)"></i>Online</span>
-    <span><i class="lg" style="background:#2E8FC0"></i>Offline</span>
-    <span><i class="lg" style="background:#13294A;border:1px solid #2a4a74"></i>Sin probar</span>
+    <span><i class="lg" style="background:var(--orange);box-shadow:0 0 6px var(--orange)"></i>On</span>
+    <span><i class="lg" style="background:#2E8FC0"></i>Off</span>
     <span><i class="lg" style="background:var(--red)"></i>Se ha caído</span>
-    <span><b style="color:#FFC14D">✔</b> OK seguidos</span><span><b style="color:#7fb7ff">✖</b> fallos</span>
+    <span><b style="color:#FFC14D">✔</b> OK seguidos · <b style="color:#7fb7ff">✖</b> fallos</span>
   </div>
 
-  <div class="card" style="margin-top:12px">
+  <div class="card" id="evcard" style="margin-top:8px" hidden>
     <div class="row"><h3 class="grow">Registro de caídas</h3>
       <button class="btn sm" onclick="exportCSV()">Exportar CSV</button></div>
-    <div id="events" class="small" style="margin-top:6px"><div class="empty">Sin cambios todavía. Deja PulsePing en continuo para cazar cortes intermitentes.</div></div>
+    <div id="events" class="small" style="margin-top:6px"></div>
   </div>
 </section>
 
 <!-- ============ CÁMARAS ============ -->
 <section class="tab" id="t-cams">
   <div class="card">
-    <h2>Buscar cámaras y grabadores</h2>
-    <p class="small mute" style="margin:4px 0 10px">Encuentra cámaras <b>en cualquier subred</b> de la misma red física: Hikvision (SADP), Dahua, XMeye, ONVIF, UPnP e IPv6. También avisa de IP duplicadas, IP de fábrica y cámaras sin activar.</p>
-    <button class="btn pri big" id="discbtn" onclick="discoverCams()">BUSCAR</button>
+    <button class="btn pri big" id="discbtn" onclick="discoverCams()">BUSCAR CÁMARAS</button>
     <div class="row" style="margin-top:8px">
-      <button class="btn sm grow" id="deepbtn" onclick="deepSweep()">Barrido profundo (root)</button>
+      <div class="grow"><input type="text" id="cuser" value="admin" autocomplete="off" autocapitalize="off" aria-label="Usuario" placeholder="Usuario"></div>
+      <div class="grow"><input type="password" id="cpass" autocomplete="off" aria-label="Contraseña" placeholder="Contraseña"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
       <div class="seg grow" id="camflt"><button class="on" data-f="all">Todas</button><button data-f="other">Otra red</button><button data-f="prob">Problemas</button></div>
+      <button class="btn sm" id="deepbtn" onclick="deepSweep()" title="Barrido profundo (root)">Profundo</button>
     </div>
-  </div>
-  <div class="card">
-    <h3>Credenciales para las pruebas</h3>
-    <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="f">Usuario</label><input type="text" id="cuser" value="admin" autocomplete="off" autocapitalize="off"></div>
-      <div class="grow"><label class="f">Contraseña</label><input type="password" id="cpass" autocomplete="off"></div>
-    </div>
-    <p class="small mute" style="margin:6px 2px 0">La contraseña no se guarda; se borra al cerrar la app.</p>
   </div>
   <div id="camlist"></div>
 </section>
@@ -287,19 +305,21 @@ nav button.on{color:var(--orange)}
 <!-- ============ VISOR ============ -->
 <section class="tab" id="t-view">
   <div class="card">
-    <div class="row"><h2 class="grow">Visor de cámaras</h2>
+    <div class="row"><h2 class="grow">Visor</h2>
       <div class="seg" id="vlay" style="width:150px"><button data-n="1">1</button><button class="on" data-n="4">4</button><button data-n="9">9</button></div></div>
-    <div class="row" style="margin-top:10px">
-      <div class="grow"><label class="f">IP de la cámara</label><input type="text" id="vip" class="mono" placeholder="192.168.1.64" inputmode="decimal"></div>
+    <div class="row" style="margin-top:8px">
+      <div class="grow"><input type="text" id="vip" class="mono" placeholder="IP · 192.168.1.64" inputmode="decimal" aria-label="IP"></div>
     </div>
     <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="f">Usuario</label><input type="text" id="vuser" value="admin" autocapitalize="off"></div>
-      <div class="grow"><label class="f">Contraseña</label><input type="password" id="vpass"></div>
+      <div class="grow"><input type="text" id="vuser" value="admin" autocapitalize="off" aria-label="Usuario" placeholder="Usuario"></div>
+      <div class="grow"><input type="password" id="vpass" aria-label="Contraseña" placeholder="Contraseña"></div>
     </div>
-    <details style="margin-top:8px"><summary class="small mute" style="cursor:pointer">URL RTSP manual (opcional)</summary>
+    <details style="margin-top:6px"><summary class="small mute" style="cursor:pointer">URL RTSP manual</summary>
       <input type="text" id="vurl" class="mono" placeholder="rtsp://192.168.1.64:554/Streaming/Channels/101" style="margin-top:6px"></details>
-    <button class="btn pri big" id="vaddbtn" style="margin-top:10px" onclick="addView()">VER CÁMARA</button>
-    <button class="btn cy" id="vnvrbtn" style="width:100%;margin-top:8px" onclick="addNVR()">Grabador (NVR/DVR): ver todos los canales</button>
+    <div class="row" style="margin-top:8px">
+      <button class="btn pri grow" id="vaddbtn" onclick="addView()">Ver cámara</button>
+      <button class="btn cy grow" id="vnvrbtn" onclick="addNVR()">Grabador: todos</button>
+    </div>
     <div id="vinfo" class="tip"></div>
   </div>
   <div class="row" id="vpages" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"></div>
@@ -309,19 +329,17 @@ nav button.on{color:var(--orange)}
 <!-- ============ PUESTA EN MARCHA ============ -->
 <section class="tab" id="t-comm">
   <div class="card">
-    <h2>Puesta en marcha de cámara</h2>
-    <p class="small mute" style="margin:4px 0 10px">Comprueba enlace, ping con carga, web, RTSP, ONVIF, hora, activación, IP duplicada/de fábrica y errores del cable. Guarda el resultado en el informe de la obra.</p>
+    <h2>Alta de cámara</h2>
+    <div class="tip">Prueba completa y la guarda en el informe de la obra.</div>
     <div class="row">
-      <div class="grow"><label class="f">IP de la cámara</label><input type="text" id="cmip" class="mono" inputmode="decimal" placeholder="192.168.1.64"></div>
+      <div style="width:44%"><input type="text" id="cmip" class="mono" inputmode="decimal" placeholder="IP" aria-label="IP de la cámara"></div>
+      <div class="grow"><input type="text" id="cmname" placeholder="Nombre · CAM 03" aria-label="Nombre o ubicación"></div>
     </div>
     <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="f">Nombre / ubicación</label><input type="text" id="cmname" placeholder="CAM 03 · Entrada principal"></div>
+      <div class="grow"><input type="text" id="cmuser" value="admin" autocapitalize="off" aria-label="Usuario" placeholder="Usuario"></div>
+      <div class="grow"><input type="password" id="cmpass" aria-label="Contraseña" placeholder="Contraseña"></div>
     </div>
-    <div class="row" style="margin-top:8px">
-      <div class="grow"><label class="f">Usuario</label><input type="text" id="cmuser" value="admin" autocapitalize="off"></div>
-      <div class="grow"><label class="f">Contraseña</label><input type="password" id="cmpass"></div>
-    </div>
-    <details style="margin-top:8px"><summary class="small mute">URL RTSP propia (opcional)</summary>
+    <details style="margin-top:6px"><summary class="small mute">URL RTSP propia</summary>
       <input type="text" id="cmrtsp" class="mono" placeholder="rtsp://IP:554/..." style="margin-top:6px"></details>
     <button class="btn pri big" id="cmbtn" style="margin-top:10px" onclick="runCommission()">PROBAR CÁMARA</button>
   </div>
@@ -332,23 +350,21 @@ nav button.on{color:var(--orange)}
 <section class="tab" id="t-diag">
   <div class="card">
     <h2>¿Por qué no veo la cámara?</h2>
-    <p class="small mute" style="margin:4px 0 10px">Diagnóstico paso a paso: cable, enlace, IP del móvil, Wi‑Fi interfiriendo, router, cámaras en otra subred, IP duplicadas, sin activar, ping y servicios.</p>
-    <label class="f">IP de la cámara con problema (opcional)</label>
-    <input type="text" id="dgip" class="mono" inputmode="decimal" placeholder="192.168.1.64">
+    <input type="text" id="dgip" class="mono" inputmode="decimal" placeholder="IP de la cámara (opcional)" aria-label="IP de la cámara" style="margin-top:8px">
     <button class="btn pri big" id="dgbtn" style="margin-top:10px" onclick="runDiagnose()">DIAGNOSTICAR</button>
   </div>
   <div id="dgres"></div>
   <div class="card">
     <div class="row"><h3 class="grow">Enlace en directo</h3><span class="small mute" id="lkupd"></span></div>
     <div id="linklive" style="margin-top:8px"></div>
-    <p class="small mute" style="margin:8px 0 0">Mueve el cable y los conectores mientras miras «Caídas de enlace» y «Errores CRC». Si suben, has encontrado el punto malo.</p>
+    <div class="tip" style="margin-bottom:0">Mueve el cable: si suben caídas o CRC, ahí está el fallo.</div>
   </div>
 </section>
 
 <!-- ============ PRUEBAS ============ -->
 <section class="tab" id="t-tools">
   <div class="seg scroll" id="toolseg" style="margin-bottom:12px">
-    <button class="on" data-t="ping">Ping</button><button data-t="speed">Velocidad</button><button data-t="ports">Puertos</button><button data-t="rtsp">RTSP</button><button data-t="util">Utilidades</button><button data-t="rep">Informe</button>
+    <button class="on" data-t="ping">Ping</button><button data-t="speed">Velocidad</button><button data-t="ports">Puertos</button><button data-t="rtsp">RTSP</button><button data-t="fab">Fábrica</button><button data-t="util">Utilidades</button><button data-t="rep">Informe</button>
   </div>
 
   <div data-tool="ping">
@@ -363,7 +379,7 @@ nav button.on{color:var(--orange)}
         <button class="btn cy grow" onclick="cableTest()">Prueba de cable 60 s</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="pgcard" hidden>
       <div id="pgverdict"></div>
       <canvas id="chart" width="700" height="340"></canvas>
       <div class="stats" id="pgstats"></div>
@@ -395,7 +411,7 @@ nav button.on{color:var(--orange)}
       <button class="btn pri big" id="spbtn" style="margin-top:10px" onclick="toggleSpeed()">INICIAR TEST</button>
       <div id="sptool"></div>
     </div>
-    <div class="card">
+    <div class="card" id="spcard" hidden>
       <div class="spph" id="spphase">Listo</div>
       <div class="spnow"><b id="spnow">0</b><span>Mbps</span></div>
       <canvas id="spchart" width="700" height="300"></canvas>
@@ -467,6 +483,12 @@ nav button.on{color:var(--orange)}
       <div id="t568"></div>
       <p class="small mute" style="margin:10px 0 0">100 Mbps (cámaras) usa los pines 1‑2‑3‑6. Gigabit y PoE en modo B necesitan los 8. Si el enlace baja de 1000 a 100, sospecha de los pares azul o marrón.</p>
     </div>
+  </div>
+
+  <div data-tool="fab" hidden>
+    <input type="text" id="fabq" placeholder="Buscar marca…" aria-label="Buscar marca" oninput="renderFab()" style="margin-bottom:8px">
+    <div id="fablist"></div>
+    <div class="tip">Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.</div>
   </div>
 
   <div data-tool="rep" hidden>
@@ -541,7 +563,7 @@ function showTab(t){
 }
 let curTool="ping";
 $$("#toolseg button").forEach(b=>b.onclick=()=>{ curTool=b.dataset.t; $$("#toolseg button").forEach(x=>x.classList.toggle("on",x===b));
-  $$("[data-tool]").forEach(d=>d.hidden=d.dataset.tool!==curTool); if(curTool==="rep") renderReport(); if(curTool==="util"){calcSubnet();sameNet();} if(curTool==="speed") spKind(SPK); });
+  $$("[data-tool]").forEach(d=>d.hidden=d.dataset.tool!==curTool); if(curTool==="rep") renderReport(); if(curTool==="util"){calcSubnet();sameNet();} if(curTool==="speed") spKind(SPK); if(curTool==="fab") renderFab(); });
 
 /* ---------------- enlace ---------------- */
 let INFO=null;
@@ -601,8 +623,8 @@ function presetList(){
 }
 function renderPresets(){
   const cur=val("pref")+"|"+val("from")+"|"+val("to");
-  $("#presets").innerHTML = presetList().map((p,i)=>'<span class="chip'+((p.p+"|"+p.a+"|"+p.b)===cur?" on":"")+'" data-i="'+i+'">'+esc(p.n)+(p.user?' ✕':'')+'</span>').join("");
-  $$("#presets .chip").forEach(c=>c.onclick=(ev)=>{ const p=presetList()[+c.dataset.i];
+  $("#presets").innerHTML = presetList().map((p,i)=>'<span class="chip'+((p.p+"|"+p.a+"|"+p.b)===cur?" on":"")+'" data-i="'+i+'">'+esc(p.n)+(p.user?' ✕':'')+'</span>').join("")+'<span class="chip add" onclick="savePreset()">+ Guardar</span>';
+  $$("#presets .chip[data-i]").forEach(c=>c.onclick=(ev)=>{ const p=presetList()[+c.dataset.i];
     if(p.user && ev.target===c && ev.offsetX > c.offsetWidth-22){ if(confirm("¿Borrar el rango «"+p.n+"»?")){ LS.set("presets",LS.get("presets",[]).filter(x=>x.n!==p.n)); renderPresets(); } return; }
     $("#pref").value=p.p; $("#from").value=p.a; $("#to").value=p.b; LS.set("last",{p:p.p,a:p.a,b:p.b}); renderPresets(); });
 }
@@ -672,7 +694,7 @@ function renderGrid(){
 }
 function renderEvents(){
   const ev=(SCAN&&SCAN.events)||[];
-  if(!ev.length) return;
+  $("#evcard").hidden=!ev.length; if(!ev.length) return;
   $("#events").innerHTML = ev.slice(-60).reverse().map(e=>'<div class="ev"><span class="mono mute">'+fmtT(e.t)+'</span><span class="mono">'+esc(e.ip)+'</span>'+
     (e.ev==="down"?'<span style="color:#7fb7ff">▼ caída</span>':'<span class="on-c">▲ vuelve</span>')+'<span class="mute">'+esc(e.name)+'</span></div>').join("");
 }
@@ -849,7 +871,7 @@ async function pollLink(){
       '<div><b style="color:'+(e.carrier===false?"var(--red)":"var(--cyan)")+'">'+(e.carrier===false?"NO":(e.speed?e.speed:"Sí"))+'</b><span>'+(e.carrier===false?"enlace":"Mbps")+'</span></div>'+
       '<div><b style="color:'+(cc>0?"var(--red)":"inherit")+'">'+cc+'</b><span>caídas de enlace</span></div>'+
       '<div><b style="color:'+(crc>0?"var(--red)":"inherit")+'">'+crc+'</b><span>errores CRC</span></div></div>'+
-      '<div class="row" style="margin-top:8px"><span class="small mute grow">Contadores desde que abriste esta pantalla · errores RX: '+er+'</span><button class="btn sm" onclick="link0=null;pollLink()">Poner a 0</button></div>';
+      '<div class="row" style="margin-top:8px"><span class="small mute grow">Desde que abriste esta pantalla · RX err: '+er+'</span><button class="btn sm" onclick="link0=null;pollLink()">Poner a 0</button></div>';
     $("#lkupd").textContent=new Date().toLocaleTimeString("es-ES",{hour12:false});
   } else $("#linklive").innerHTML='<div class="empty">Sin adaptador Ethernet</div>';
   linkTimer=setTimeout(pollLink,1500);
@@ -865,7 +887,7 @@ function cableTest(){ startPing({host:val("pghost"), size:1472, interval:0.05, d
 async function startPing(cfg, cable){
   if(!cfg.host){toast("Pon la IP del equipo");return;}
   try{ await api("/api/ping/start",cfg); }catch(e){ toast(e.message); return; }
-  cableMode=cable; pingSamples=[]; pingSince=0; $("#pgverdict").innerHTML=cable?'<div class="small mute" style="margin-bottom:8px">Prueba de cable: 1200 pings de 1472 bytes en 60 s. Mueve el cable y los conectores mientras tanto.</div>':"";
+  $("#pgcard").hidden=false; cableMode=cable; pingSamples=[]; pingSince=0; $("#pgverdict").innerHTML=cable?'<div class="small mute" style="margin-bottom:8px">Prueba de cable: 1200 pings de 1472 bytes en 60 s. Mueve el cable y los conectores mientras tanto.</div>':"";
   pollPing();
 }
 async function pollPing(){
@@ -1076,10 +1098,10 @@ async function ncApply(action, ip, pf){
 
 /* ---------------- Velocidad ---------------- */
 const SPHELP={
-  lan:"Mide la red entre este móvil y otro equipo que tenga PulsePing abierto (otro móvil, o un PC con <span class='mono'>python3 pulseping.py --lan</span>). Pon su IP.",
-  camera:"Mide el caudal real que envía la cámara, las imágenes por segundo y los paquetes perdidos. Así ves si el cable y el switch aguantan su stream.",
-  iperf:"Contra un servidor iperf3 (<span class='mono'>iperf3 -s</span> en un PC, NVR o switch). En Termux: <span class='mono'>pkg install iperf3</span>.",
-  internet:"Velocidad hacia internet. La <b>subida</b> es la que limita ver las cámaras desde fuera."};
+  lan:"Contra otro equipo con PulsePing abierto (<span class='mono'>--lan</span>).",
+  camera:"Mbps reales, imágenes/s y paquetes perdidos de la cámara.",
+  iperf:"Contra un servidor <span class='mono'>iperf3 -s</span>.",
+  internet:"La <b>subida</b> limita ver las cámaras desde fuera."};
 let SPK=LS.get("spk","lan"), SPEED=null, spTimer=null, spSince=0, spSamples=[];
 $$("#spkind button").forEach(b=>b.onclick=()=>spKind(b.dataset.k));
 function spKind(k){
@@ -1098,12 +1120,12 @@ async function toggleSpeed(){
   if(SPK==="camera"){ const c=val("spcam"); if(!c){toast("Pon la IP o la URL de la cámara");return;}
     if(/^rtsp:/i.test(c)) b.url=c; else b.host=c; b.user=val("spuser"); b.pass=$("#sppass").value; }
   try{ await api("/api/speed/start",b); }catch(e){ toast(e.message); return; }
-  spSince=0; spSamples=[]; $("#spverdict").innerHTML=""; $("#spstats").innerHTML=""; pollSpeed();
+  $("#spcard").hidden=false; spSince=0; spSamples=[]; $("#spverdict").innerHTML=""; $("#spstats").innerHTML=""; pollSpeed();
 }
 async function pollSpeed(){
   clearTimeout(spTimer);
   try{ SPEED=await api("/api/speed?since="+spSince); }catch(e){ spTimer=setTimeout(pollSpeed,1500); return; }
-  const s=SPEED; (s.samples||[]).forEach(x=>{spSamples.push(x); spSince=x[0];});
+  const s=SPEED; if(s.running||(s.result&&s.result.kind)||s.error) $("#spcard").hidden=false; (s.samples||[]).forEach(x=>{spSamples.push(x); spSince=x[0];});
   $("#spbtn").textContent = s.running ? "DETENER" : "INICIAR TEST"; $("#spbtn").className = "btn big "+(s.running?"stop":"pri");
   const last=spSamples[spSamples.length-1];
   $("#spnow").textContent = s.running ? (last?fmtM(last[1]):"…") : (s.result&&s.result.kind ? fmtM(mainMbps(s.result)) : "0");
@@ -1182,7 +1204,7 @@ function renderView(){
   const g=$("#vgrid"); g.className="vgrid"+(VLAY===1?" one":VLAY===9?" nine":"");
   const pages=Math.max(1,Math.ceil(VCAMS.length/VLAY)); if(VPAGE>=pages) VPAGE=pages-1;
   const mode = VLAY===9 ? "snap" : "live";
-  $("#vinfo").innerHTML = !VCAMS.length ? "Cámara: pon la IP y la contraseña. Grabador: pon su IP y pulsa <b>ver todos los canales</b>." :
+  $("#vinfo").innerHTML = !VCAMS.length ? "" :
     (VLAY===9 ? "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo." :
      (VFF||DEMO ? "Vídeo en directo. Toca una imagen para verla grande." : "Sin ffmpeg: una imagen por segundo. Para vídeo fluido: <b class='mono'>pkg install ffmpeg</b>"));
   $("#vpages").innerHTML = VCAMS.length ? (pages>1 ? Array.from({length:pages},(_,i)=>{ const a=VCAMS[i*VLAY], z=VCAMS[Math.min(VCAMS.length,(i+1)*VLAY)-1];
@@ -1231,6 +1253,40 @@ async function applyUpdate(){
   }catch(e){ toast(e.message); $("#updmsg").textContent=e.message; }
   busy(b,false);
 }
+
+/* ---------------- Valores de fábrica ---------------- */
+const FAB=[
+  {n:"Hikvision",c:"#C8102E",ip:"192.168.1.64",u:"admin",p:"se crea al activar (antiguas: 12345)",pt:"80 · 554 · 8000",nt:"Firmware antiguo: 192.0.0.64. Cámaras del NVR PoE: 192.168.254.x. Herramienta: SADP."},
+  {n:"Dahua",c:"#E2231A",ip:"192.168.1.108",u:"admin",p:"se crea al iniciar (antiguas: admin)",pt:"80 · 554 · 37777",nt:"Cámaras del NVR PoE: 10.1.1.x. Herramienta: ConfigTool."},
+  {n:"Uniview",c:"#0068B7",ip:"192.168.1.13",u:"admin",p:"123456 (pide cambiarla)",pt:"80 · 554",nt:"Herramienta: EZTools."},
+  {n:"Hanwha (Wisenet)",c:"#F37321",ip:"192.168.1.100",u:"admin",p:"se crea al entrar (antiguas: 4321)",pt:"80 · 554",nt:"Si hay DHCP toma IP automática. Herramienta: Device Manager."},
+  {n:"Axis",c:"#FFCC33",ip:"192.168.0.90",u:"root",p:"se crea al entrar (antiguas: pass)",pt:"80 · 554",nt:"Usa DHCP; sin DHCP cae en 192.168.0.90. Herramienta: IP Utility."},
+  {n:"Bosch",c:"#E20015",ip:"192.168.0.1",u:"service",p:"se crea al entrar",pt:"80 · 554",nt:"Usuarios: service, user, live. Herramienta: Configuration Manager."},
+  {n:"Milesight",c:"#00A0E9",ip:"192.168.5.190",u:"admin",p:"ms1234 (nuevas: se crea)",pt:"80 · 554",nt:"Herramienta: Smart Tools."},
+  {n:"TVT",c:"#1E50A0",ip:"192.168.226.201",u:"admin",p:"123456",pt:"80 · 554",nt:"Herramienta: IP Tool."},
+  {n:"Tiandy",c:"#D9001B",ip:"192.168.1.2",u:"Admin",p:"1111",pt:"80 · 554",nt:"Usuario con A mayúscula."},
+  {n:"XMeye (Xiongmai)",c:"#2D9CDB",ip:"192.168.1.10",u:"admin",p:"vacía",pt:"80 · 554 · 34567",nt:"Cámaras genéricas. Herramienta: DeviceManager."},
+  {n:"Ubiquiti UniFi",c:"#006FFF",ip:"192.168.1.20",u:"ubnt",p:"ubnt",pt:"80 · 554",nt:"Con UniFi Protect se adoptan solas."},
+  {n:"Vivotek",c:"#E60012",ip:"",u:"root",p:"se crea al entrar (antiguas: vacía)",pt:"80 · 554",nt:"DHCP; sin DHCP usa 169.254.x.x. Herramienta: Shepherd."},
+  {n:"Reolink",c:"#1F6FEB",ip:"",u:"admin",p:"vacía (pide crearla)",pt:"80 · 554 · 9000",nt:"DHCP. Herramienta: Reolink Client."},
+  {n:"Ezviz",c:"#00B4D8",ip:"",u:"admin",p:"código de verificación de la etiqueta",pt:"554",nt:"DHCP. Se configura desde la app Ezviz."},
+  {n:"Imou",c:"#FF6A13",ip:"",u:"admin",p:"código de seguridad de la etiqueta",pt:"554 · 37777",nt:"DHCP. Base Dahua."},
+  {n:"Mobotix",c:"#333F48",ip:"",u:"admin",p:"meinsm",pt:"80",nt:"IP fija 10.x.x.x según la MAC (va en la etiqueta)."},
+  {n:"Pelco",c:"#0072CE",ip:"",u:"admin",p:"admin (Sarix nuevas: se crea)",pt:"80 · 554",nt:"DHCP."},
+  {n:"Grandstream",c:"#0066A1",ip:"",u:"admin",p:"admin",pt:"80 · 554",nt:"DHCP."},
+];
+function renderFab(){
+  const q=(val("fabq")||"").toLowerCase();
+  $("#fablist").innerHTML='<div class="card" style="padding:2px 10px">'+FAB.filter(f=>!q||f.n.toLowerCase().includes(q)).map(f=>{
+    const ini=f.n.replace(/[^A-Za-z ]/g,"").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+    const pre=f.ip?f.ip.split(".").slice(0,3).join(".")+".":"";
+    return '<div class="fab"><span class="mk" style="background:'+f.c+'">'+ini+'</span>'+
+      '<div><b>'+esc(f.n)+'</b><div><span class="ip">'+(f.ip?esc(f.ip):'DHCP')+'</span> <span class="cr">· '+esc(f.u)+' / '+esc(f.p)+'</span></div></div>'+
+      '<div class="ac">'+(f.ip?'<button class="btn sm" onclick="fabPing(\''+pre+'\')" title="Ver su red en PulsePing">Ping</button><button class="btn sm cy" onclick="netSheet(\''+pre+'\')" title="Poner una IP de su red en el móvil">Entrar</button>':'')+'</div>'+
+      '<div class="nt">Puertos '+esc(f.pt)+'. '+esc(f.nt)+'</div></div>';
+  }).join("")+'</div>';
+}
+function fabPing(pre){ showTab("scan"); $("#pref").value=pre; $("#from").value=1; $("#to").value=254; LS.set("last",{p:pre,a:1,b:254}); renderPresets(); checkRangeNet(pre); }
 
 window.addEventListener("DOMContentLoaded", function init(){
   if(DEMO) $("#demobar").hidden=false;
