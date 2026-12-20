@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.4"
+VERSION = "1.5"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -201,6 +201,8 @@ nav button.on{color:var(--orange)}
 #sheet.on{transform:none}
 #sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 12px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.dacts{display:flex;gap:6px;margin-top:10px}
+.dacts .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:12px;white-space:nowrap;text-align:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#132f58;border:1px solid var(--line2);padding:9px 14px;border-radius:10px;
   z-index:50;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
@@ -589,6 +591,7 @@ $$("#toolseg button").forEach(b=>b.onclick=()=>{ curTool=b.dataset.t; $$("#tools
 
 /* ---------------- enlace ---------------- */
 let INFO=null;
+function netIf(){ if(!INFO) return null; const e=INFO.eth; return (e&&e.ip&&e.carrier!==false)? e : (INFO.work||e); }
 async function refreshInfo(){
   try{ INFO = await api("/api/info"); }catch(e){ $("#linktxt").textContent="Servidor no disponible"; $("#linkdot").className="dot bad"; return; }
   const e=INFO.eth;
@@ -596,6 +599,7 @@ async function refreshInfo(){
   if(e){ if(e.carrier===false){txt="Sin enlace ("+e.name+")";}
     else{ cls = e.ip ? "ok":"warn"; txt=(e.speed? e.speed+" Mbps · ":"")+(e.ip? e.ip+"/"+e.prefix : "sin IP"); } }
   if(INFO.others_active && INFO.others_active.length && cls==="ok") cls="warn";
+  const w=INFO.work; if(cls!=="ok" && w && w.ip && w.kind==="wifi"){ cls="warn"; txt="Wi‑Fi · "+w.ip+"/"+w.prefix; }
   $("#linkdot").className="dot "+cls; $("#linktxt").textContent=txt;
   if(!LS.get("pref_set",false) && e && e.ip){ const p=e.ip.split(".").slice(0,3).join(".")+"."; if($("#pref").value==="192.168.1." && p!=="192.168.1.") {} }
   renderPresets();
@@ -638,7 +642,7 @@ const BASE_PRESETS = [
 function presetList(){
   const out=[];
   for(const p of BASE_PRESETS){
-    if(p.auto){ const e=INFO&&INFO.eth; if(e&&e.ip){ out.push({n:"Mi red · "+e.ip.split(".").slice(0,3).join(".")+".x", p:e.ip.split(".").slice(0,3).join(".")+".", a:1, b:254, mine:true}); } }
+    if(p.auto){ const e=netIf(); if(e&&e.ip){ out.push({n:"Mi red · "+e.ip.split(".").slice(0,3).join(".")+".x", p:e.ip.split(".").slice(0,3).join(".")+".", a:1, b:254, mine:true}); } }
     else out.push(p);
   }
   return out.concat(LS.get("presets",[]).map(x=>Object.assign({user:true},x)));
@@ -813,10 +817,10 @@ function renderCams(r){
       (c.server?'<div class="small mute" style="margin-top:4px">'+esc(c.server)+'</div>':'')+
       (!c.ip?'<div class="warnbox" style="margin:10px 0 0">Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es <b>'+esc(c.vendor||"desconocido")+'</b>. Prueba el barrido profundo o PulsePing en sus redes de fábrica.</div>':'')+
       (c.same_subnet===false?'<div class="warnbox" style="margin:10px 0 0">Está en otra red ('+esc(c.net||c.ip)+'). Pon una IP de su red en el móvil para abrirla y configurarla.<button class="btn sm pri" style="margin-top:8px;width:100%" onclick="netSheet(\''+esc(c.ip.split(".").slice(0,3).join(".")+".")+'\')">Entrar en su red ('+esc(c.ip.split(".").slice(0,3).join("."))+'.250)</button></div>':'')+
-      '<div class="acts">'+(c.ip&&c.same_subnet!==false?'<a class="btn pri sm" href="http://'+esc(c.ip)+(c.http_port&&c.http_port!=="80"?":"+esc(c.http_port):"")+'" target="_blank" rel="noopener">Abrir web</a>':'')+
-      (c.ip?'<button class="btn cy sm" onclick="goCommission(\''+esc(c.ip)+'\')">Puesta en marcha</button>':'')+
-      (c.ip&&c.same_subnet!==false?'<button class="btn cy sm" onclick="goView(\''+esc(c.ip)+'\')">Ver vídeo</button>':'')+
-      (c.ip?'<button class="btn sm" onclick="getStreams('+i+',this)">Obtener RTSP</button>':'')+
+      '<div class="dacts">'+(c.ip&&c.same_subnet!==false?'<a class="btn pri sm" href="http://'+esc(c.ip)+(c.http_port&&c.http_port!=="80"?":"+esc(c.http_port):"")+'" target="_blank" rel="noopener">Web</a>':'')+
+      (c.ip?'<button class="btn cy sm" onclick="goCommission(\''+esc(c.ip)+'\')">Alta</button>':'')+
+      (c.ip&&c.same_subnet!==false?'<button class="btn cy sm" onclick="goView(\''+esc(c.ip)+'\')">Vídeo</button>':'')+
+      (c.ip?'<button class="btn sm" onclick="getStreams('+i+',this)">RTSP</button>':'')+
       (c.ip?'<button class="btn sm" onclick="goPing(\''+esc(c.ip)+'\')">Ping</button>':'')+'</div><div id="st'+i+'"></div></div>';
   }).join("");
   $("#camlist").innerHTML=h;
@@ -1067,7 +1071,7 @@ function printReport(){
 
 /* ---------------- Tarjeta de red ---------------- */
 function checkRangeNet(pref){
-  const e=INFO&&INFO.eth; const box=$("#netwarn");
+  const e=netIf(); const box=$("#netwarn");
   if(!e||!e.ip||!e.prefix){ box.innerHTML=""; return; }
   const ip=parseIP(e.ip), mask=e.prefix===0?0:(0xFFFFFFFF<<(32-e.prefix))>>>0, t=parseIP(pref+"1");
   if(t===null || ((ip&mask)>>>0)===((t&mask)>>>0)){ box.innerHTML=""; return; }
@@ -1680,6 +1684,16 @@ def eth_iface(ifaces=None):
     eths = [i for i in ifaces if i["kind"] == "ethernet"]
     eths.sort(key=lambda i: (i["ip"] is None, not i["carrier"]))
     return eths[0] if eths else None
+
+
+def work_iface(ifaces=None):
+    """Interfaz con la que trabajar: Ethernet con IP; si no hay cable, el Wi-Fi."""
+    ifaces = ifaces if ifaces is not None else all_ifaces()
+    eth = eth_iface(ifaces)
+    if eth and eth.get("ip") and eth.get("carrier") is not False:
+        return eth
+    wifi = [i for i in ifaces if i["kind"] == "wifi" and i["ip"]]
+    return wifi[0] if wifi else eth
 
 
 def default_src_ip():
@@ -2416,7 +2430,7 @@ def _mac_from_ll(addr):
 
 
 def discover(wait=3.5):
-    eth = eth_iface()
+    eth = work_iface()
     src = (eth or {}).get("ip") or default_src_ip()
     ifindex = (eth or {}).get("index")
     socks, kinds, errors = [], {}, []
@@ -3872,7 +3886,7 @@ def api_info():
     ifs = all_ifaces()
     eth = eth_iface(ifs)
     others = [i for i in ifs if i["kind"] in ("wifi", "movil", "vpn") and i["ip"]]
-    return dict(version=VERSION, eth=eth, ifaces=ifs, others_active=others,
+    return dict(version=VERSION, eth=eth, work=work_iface(ifs), ifaces=ifs, others_active=others,
                 default_src=default_src_ip(), icmp="socket" if ICMP_SOCK else "comando ping",
                 time=time.time())
 

@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.4"
+VERSION = "1.5"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -246,6 +246,16 @@ def eth_iface(ifaces=None):
     eths = [i for i in ifaces if i["kind"] == "ethernet"]
     eths.sort(key=lambda i: (i["ip"] is None, not i["carrier"]))
     return eths[0] if eths else None
+
+
+def work_iface(ifaces=None):
+    """Interfaz con la que trabajar: Ethernet con IP; si no hay cable, el Wi-Fi."""
+    ifaces = ifaces if ifaces is not None else all_ifaces()
+    eth = eth_iface(ifaces)
+    if eth and eth.get("ip") and eth.get("carrier") is not False:
+        return eth
+    wifi = [i for i in ifaces if i["kind"] == "wifi" and i["ip"]]
+    return wifi[0] if wifi else eth
 
 
 def default_src_ip():
@@ -982,7 +992,7 @@ def _mac_from_ll(addr):
 
 
 def discover(wait=3.5):
-    eth = eth_iface()
+    eth = work_iface()
     src = (eth or {}).get("ip") or default_src_ip()
     ifindex = (eth or {}).get("index")
     socks, kinds, errors = [], {}, []
@@ -2438,7 +2448,7 @@ def api_info():
     ifs = all_ifaces()
     eth = eth_iface(ifs)
     others = [i for i in ifs if i["kind"] in ("wifi", "movil", "vpn") and i["ip"]]
-    return dict(version=VERSION, eth=eth, ifaces=ifs, others_active=others,
+    return dict(version=VERSION, eth=eth, work=work_iface(ifs), ifaces=ifs, others_active=others,
                 default_src=default_src_ip(), icmp="socket" if ICMP_SOCK else "comando ping",
                 time=time.time())
 
