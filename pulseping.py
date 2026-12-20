@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.0"
+VERSION = "2.1"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -70,6 +70,11 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px
 .logo{font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
 .logo b{color:var(--orange)}
 .logo i{width:12px;height:12px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange);display:inline-block}
+.logo i{position:relative;flex:none}
+.logo i::before,.logo i::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--orange);opacity:0;pointer-events:none;animation:lsonar 2.6s cubic-bezier(.2,.6,.35,1) infinite}
+.logo i::after{animation-delay:1.3s}
+@keyframes lsonar{0%{transform:scale(1);opacity:.8}100%{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.logo i::before,.logo i::after{animation:none}}
 .pill{margin-left:auto;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);
   background:var(--navy2);font-size:12.5px;cursor:pointer;white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
