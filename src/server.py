@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.4"
+VERSION = "2.5"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -2664,9 +2664,20 @@ def _fetch_update():
     if not UPDATE_URL.startswith("http"):
         raise ValueError("Esta versión no tiene configurado un enlace de actualización")
     url = re.sub(r"([?&])dl=0", r"\1dl=1", UPDATE_URL)
-    # evita la copia en caché del CDN de GitHub (tarda ~5 min en refrescar)
-    url += ("&" if "?" in url else "?") + "t=%d" % int(time.time())
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    # el CDN de raw.githubusercontent.com guarda copias ~5 min: se pide el último commit y se baja ese
+    m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)$", url)
+    if m:
+        try:
+            api = "https://api.github.com/repos/%s/%s/commits/%s" % m.group(1, 2, 3)
+            rq = urllib.request.Request(api, headers={"User-Agent": "PulsePing/" + VERSION,
+                                                      "Accept": "application/vnd.github.sha"})
+            with opener.open(rq, timeout=10) as r:
+                sha = r.read(100).decode().strip()
+            if re.fullmatch(r"[0-9a-f]{40}", sha):
+                url = "https://raw.githubusercontent.com/%s/%s/%s/%s" % (m.group(1), m.group(2), sha, m.group(4))
+        except (OSError, ValueError):
+            pass
     try:
         with opener.open(urllib.request.Request(url, headers={"User-Agent": "PulsePing/" + VERSION}), timeout=20) as r:
             data = r.read(20_000_000)
