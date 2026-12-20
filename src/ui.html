@@ -164,6 +164,14 @@ nav button.on{color:var(--orange)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .dacts{display:flex;gap:6px;margin-top:10px}
 #discbtn{flex:none;font-weight:800;padding:0 16px}
+#pulsebtn{flex:1;font-weight:800;letter-spacing:.08em;margin-left:auto}
+.dd{position:relative}
+.ddbtn{display:flex;align-items:center;width:100%;min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.ddarr{opacity:.6;transition:transform .15s} .dd.open .ddarr{transform:rotate(180deg)}
+.ddlist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:300px;overflow:auto;background:#0b2547;border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.ddi{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px;font-size:14px;border-top:1px solid var(--line);cursor:pointer}
+.ddi:first-child{border-top:0} .ddi.on{color:var(--orange)} .ddi.add{color:var(--cyan)}
+.ddx{background:none;border:0;color:var(--red);font-size:14px;padding:4px 6px;cursor:pointer}
 #t-cams .row .grow{min-width:0}
 .onets .chip{font-size:12px;padding:3px 9px}
 .dlist{padding:0;overflow:hidden}
@@ -269,13 +277,16 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
       <div><label class="f">Desde</label><input type="number" id="from" value="1" min="0" max="255" inputmode="numeric"></div>
       <div><label class="f">Hasta</label><input type="number" id="to" value="254" min="0" max="255" inputmode="numeric"></div>
     </div>
-    <div class="chips" id="presets" style="margin-top:8px"></div>
-    <div class="row" style="margin-top:8px">
+    <div class="dd" id="dd" style="margin-top:8px">
+      <button type="button" class="ddbtn" id="ddbtn" onclick="toggleDD()" aria-haspopup="listbox" aria-expanded="false"><span class="grow" id="ddlbl">Rangos típicos</span><span class="ddarr">▾</span></button>
+      <div class="ddlist" id="presets" role="listbox" hidden></div>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px">
       <label class="chk"><input type="checkbox" id="cont" checked> Continuo</label>
       <div class="row" style="gap:6px"><span class="small mute">cada</span>
-        <input type="number" id="ival" value="2" min="1" max="3600" step="1" inputmode="numeric" style="width:60px;min-height:36px;padding:4px 6px;text-align:center"><span class="small mute">s</span></div>
+        <input type="number" id="ival" value="2" min="1" max="3600" step="1" inputmode="numeric" style="width:52px;min-height:36px;padding:4px 6px;text-align:center"><span class="small mute">s</span></div>
+      <button class="btn pri" id="pulsebtn" onclick="togglePulse()">PULSE</button>
     </div>
-    <button class="btn pri big" id="pulsebtn" style="margin-top:8px" onclick="togglePulse()">PULSE</button>
   </div>
 
   <div id="netwarn"></div>
@@ -626,12 +637,19 @@ function presetList(){
 }
 function renderPresets(){
   const cur=val("pref")+"|"+val("from")+"|"+val("to");
-  $("#presets").innerHTML = presetList().map((p,i)=>'<span class="chip'+((p.p+"|"+p.a+"|"+p.b)===cur?" on":"")+'" data-i="'+i+'">'+esc(p.n)+(p.user?' ✕':'')+'</span>').join("")+'<span class="chip add" onclick="savePreset()">+ Guardar</span>';
-  $$("#presets .chip[data-i]").forEach(c=>c.onclick=(ev)=>{ const p=presetList()[+c.dataset.i];
-    if(p.user && ev.target===c && ev.offsetX > c.offsetWidth-22){ if(confirm("¿Borrar el rango «"+p.n+"»?")){ LS.set("presets",LS.get("presets",[]).filter(x=>x.n!==p.n)); renderPresets(); } return; }
-    $("#pref").value=p.p; $("#from").value=p.a; $("#to").value=p.b; LS.set("last",{p:p.p,a:p.a,b:p.b}); renderPresets(); });
+  const L=presetList(); const sel=L.find(p=>(p.p+"|"+p.a+"|"+p.b)===cur);
+  $("#ddlbl").textContent = sel ? sel.n : "Rangos típicos";
+  $("#presets").innerHTML = L.map((p,i)=>'<div class="ddi'+(p===sel?" on":"")+'" role="option" data-i="'+i+'"><span class="grow">'+esc(p.n)+'</span><span class="mono small mute">'+esc(p.p)+p.a+'–'+p.b+'</span>'+(p.user?'<button class="ddx" data-x="'+i+'" aria-label="Borrar">✕</button>':'')+'</div>').join("")+
+    '<div class="ddi add" onclick="savePreset()">+ Guardar el rango actual</div>';
+  $$("#presets .ddi[data-i]").forEach(c=>c.onclick=(ev)=>{ const p=presetList()[+c.dataset.i];
+    if(ev.target.dataset.x!==undefined){ ev.stopPropagation(); if(confirm("¿Borrar el rango «"+p.n+"»?")){ LS.set("presets",LS.get("presets",[]).filter(x=>x.n!==p.n)); renderPresets(); } return; }
+    $("#pref").value=p.p; $("#from").value=p.a; $("#to").value=p.b; LS.set("last",{p:p.p,a:p.a,b:p.b}); closeDD(); renderPresets(); });
 }
+function toggleDD(){ const l=$("#presets"); if(l.hidden){ l.hidden=false; $("#dd").classList.add("open"); $("#ddbtn").setAttribute("aria-expanded","true"); } else closeDD(); }
+function closeDD(){ $("#presets").hidden=true; $("#dd").classList.remove("open"); $("#ddbtn").setAttribute("aria-expanded","false"); }
+document.addEventListener("click",ev=>{ const d=document.getElementById("dd"); if(d && !d.contains(ev.target)) closeDD(); });
 function savePreset(){
+  closeDD();
   const p=normPref(val("pref")), a=+val("from"), b=+val("to");
   const n=prompt("Nombre del rango", p+a+"-"+b); if(!n) return;
   const l=LS.get("presets",[]).filter(x=>x.n!==n); l.push({n,p,a,b}); LS.set("presets",l); renderPresets(); toast("Rango guardado");
@@ -662,7 +680,7 @@ async function pollScan(){
   const run=SCAN.running;
   $("#t-scan").classList.toggle("running", !!run); if(!run) $("#t-scan").classList.remove("editing");
   if(run && SCAN.cfg && SCAN.cfg.spec) $("#runtxt").textContent = SCAN.cfg.spec.replace(/(\d+)-(\d+)$/,"$1–$2")+(SCAN.cfg.continuous?" · cada "+SCAN.cfg.interval+" s":"");
-  const b=$("#pulsebtn"); b.textContent = run ? "DETENER" : "PULSE"; b.className="btn big "+(run?"stop":"pri");
+  const b=$("#pulsebtn"); b.textContent = run ? "DETENER" : "PULSE"; b.className="btn "+(run?"stop":"pri");
   if(run) scanTimer=setTimeout(pollScan, 1000);
 }
 function editScan(){ $("#t-scan").classList.toggle("editing"); }
