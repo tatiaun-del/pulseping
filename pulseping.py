@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "3.5"
+VERSION = "4.0"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -220,7 +220,6 @@ nav button.on{color:var(--orange)}
 #sheet.on{transform:none}
 #sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 12px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.dacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:10px}
 #discbtn{flex:none;font-weight:800;padding:0 16px}
 #pulsebtn{flex:1;font-weight:800;letter-spacing:.08em;margin-left:auto}
 .dd{position:relative}
@@ -253,7 +252,6 @@ nav button.on{color:var(--orange)}
 .dlb{display:none;padding:0 12px 12px}
 .dl.open .dlb{display:block}
 .dl.open{background:rgba(73,208,255,.04)}
-.dacts .btn{min-width:0;padding:8px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;justify-content:center;box-sizing:border-box;width:100%}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#132f58;border:1px solid var(--line2);padding:9px 14px;border-radius:10px;
   z-index:50;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
@@ -374,6 +372,103 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 .ndg label{display:block;font-size:11.5px;color:var(--mute);margin:0 0 3px 2px}
 .ndg input{width:100%;box-sizing:border-box;font-family:var(--mono)}
 .ndok{border:1px solid rgba(46,204,113,.55);background:rgba(46,204,113,.08);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+
+/* ---- v4: acciones en mosaico ---- */
+.dacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.dt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:60px;padding:8px 3px 7px;border-radius:12px;
+  border:1px solid var(--line2);background:rgba(7,27,55,.65);color:var(--silver);font:600 11px/1.1 var(--body);text-decoration:none;cursor:pointer;
+  transition:transform .12s ease,border-color .15s,background .15s;-webkit-user-select:none;user-select:none}
+.dt:active{transform:scale(.95)}
+.dt svg{width:21px;height:21px;flex:none}
+.dt span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt.pri{background:var(--orange);border-color:var(--orange);color:#1A1200}
+.dt.cy{color:var(--cyan);border-color:rgba(73,208,255,.45);background:rgba(73,208,255,.06)}
+.dt.gr{color:#2ECC71;border-color:rgba(46,204,113,.5);background:rgba(46,204,113,.07)}
+.dt[disabled]{opacity:.5;pointer-events:none}
+.dt .spin{margin:0}
+.ico{display:inline-flex;vertical-align:-4px}.ico svg{width:18px;height:18px}
+/* ---- v4: barra PulsePing ---- */
+.ppx{display:flex;align-items:center;gap:6px;margin:2px 0 8px;flex-wrap:nowrap;min-width:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(7,27,55,.7);
+  color:var(--silver);font:600 12.5px var(--body);cursor:pointer;white-space:nowrap;flex:none}
+.pill2 svg{width:17px;height:17px;flex:none}
+.pill2.on{border-color:var(--orange);color:var(--orange);background:rgba(255,166,0,.1);box-shadow:0 0 12px rgba(255,166,0,.25)}
+.pill2.nw{border-color:var(--cyan);color:var(--cyan);background:rgba(73,208,255,.1)}
+.pill2 .vb{display:inline-flex;gap:2px;align-items:flex-end;height:12px}
+.pill2 .vb i{width:3px;background:currentColor;border-radius:2px;height:4px}
+.pill2.on .vb i{animation:vbar 1s ease-in-out infinite}.pill2.on .vb i:nth-child(2){animation-delay:.2s}.pill2.on .vb i:nth-child(3){animation-delay:.4s}
+@keyframes vbar{0%,100%{height:4px}50%{height:12px}}
+.ppx .sp{flex:1;min-width:0}
+@media (max-width:420px){.ppx .shp .lbl{display:none}.ppx .shp{padding:0 9px}.ppx .pill2{padding:0 10px;gap:5px}}
+.led.new{border-color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(73,208,255,.55),0 0 12px rgba(73,208,255,.25)}
+@media (max-width:400px){.led{aspect-ratio:auto;min-height:60px;padding:5px 2px;gap:2px}}
+.led.new::before{content:"";position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 16px 16px 0;border-color:transparent var(--cyan) transparent transparent;filter:drop-shadow(0 0 4px rgba(73,208,255,.8))}
+.led.mc{border-color:var(--red)}.led.mc::before{border-color:transparent var(--red) transparent transparent}
+.lg.nwc{width:0!important;height:0!important;border-radius:0!important;background:none!important;border-style:solid;border-width:0 11px 11px 0;border-color:transparent var(--cyan) transparent transparent}
+.btn svg{width:18px;height:18px;flex:none}
+.dlh .nwt{flex:none;font:800 9.5px/1 var(--body);padding:4px 6px;border-radius:5px;background:var(--cyan);color:#04213A;letter-spacing:.04em}
+/* ---- v4: hojas ---- */
+.shh{display:flex;align-items:center;gap:8px;min-width:0}.shh h2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credr{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px}.credr input{min-width:0;width:100%}
+.pzview{position:relative;margin-top:10px;border-radius:12px;overflow:hidden;background:#020B18;border:1px solid var(--line);aspect-ratio:16/9}
+.pzview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pzhud{position:absolute;left:8px;right:8px;top:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pzl,.pzsh{font:700 10.5px var(--mono);padding:3px 7px;border-radius:6px;background:rgba(2,11,24,.72);color:var(--silver);white-space:nowrap}
+.pzl.on{color:#2ECC71}.pzl.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#2ECC71;margin-right:5px;vertical-align:1px;animation:blinkdot 1.2s infinite}
+@keyframes blinkdot{50%{opacity:.25}}
+.pzsh b{color:var(--cyan)}
+.pzbar{position:absolute;left:8px;right:8px;bottom:8px;height:4px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;pointer-events:none}
+.pzbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),#2ECC71);transition:width .3s}
+.pzmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:13px;color:var(--mute)}
+.pzctl{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center;margin-top:12px}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:5px;position:relative}
+.pb{display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line2);background:rgba(7,27,55,.75);color:var(--text);
+  cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;transition:background .1s,border-color .1s,transform .1s;padding:0;min-width:0}
+.pb svg{width:20px;height:20px}
+.pb.act{background:var(--cyan);border-color:var(--cyan);color:#04213A;transform:scale(.95)}
+.pb[disabled]{opacity:.3;pointer-events:none}
+.dpad .ctr{border-radius:50%;font:800 11px var(--mono);color:var(--orange);border-color:rgba(255,166,0,.5)}
+.zcol{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0}
+.zcol .lb{font:700 10.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:center}
+.zcol .pb{height:46px}
+.pzfix{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:600 11px var(--body);color:var(--mute);
+  background:rgba(7,27,55,.82);border-radius:12px;padding:6px}
+.pzpre{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px}.pzpre::-webkit-scrollbar{display:none}
+.pzid{margin-top:10px;border:1px solid rgba(73,208,255,.35);background:rgba(73,208,255,.05);border-radius:12px;padding:10px}
+.pzid .btn{width:100%}
+.pzid .small{margin-top:6px}
+.nvhero{display:flex;gap:12px;align-items:center}
+.nvd{flex:none;width:96px;height:96px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(73,208,255,.18),rgba(7,27,55,.9) 70%);border:2px solid var(--cyan);box-shadow:0 0 18px rgba(73,208,255,.25)}
+.nvd b{font:700 30px/1 var(--head);color:var(--text)}.nvd span{font-size:11px;color:var(--mute);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+.nvd.warn{border-color:var(--orange);box-shadow:0 0 18px rgba(255,166,0,.25)}.nvd.bad{border-color:var(--red);box-shadow:0 0 18px rgba(255,90,95,.3)}
+.nvt{font:700 14px var(--head)}
+.hbar{height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:7px 0 5px}
+.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#2ECC71)}
+.hbar.full i{background:linear-gradient(90deg,var(--orange),var(--red))}
+.nvk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.nvk>div{background:rgba(7,27,55,.75);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-width:0}
+.nvk b{display:block;font:700 16px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nvk span{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvk .ok{color:#2ECC71}.nvk .wr{color:var(--orange)}.nvk .bd{color:var(--red)}
+.nvdisk{padding:8px 2px;border-top:1px solid var(--line)}.nvdisk:first-of-type{border-top:0}
+.nvdisk .row{gap:8px;min-width:0}
+.nvch{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px}
+.nvch>div{border-radius:9px;padding:6px 6px 5px;border:1px solid var(--line2);background:rgba(7,27,55,.7);min-width:0}
+.nvch b{display:flex;align-items:center;gap:5px;font:700 12.5px var(--mono)}.nvch b i{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.nvch span{display:block;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.nvch .g{border-color:rgba(46,204,113,.5)}.nvch .g i{background:#2ECC71;box-shadow:0 0 6px #2ECC71}
+.nvch .o{border-color:rgba(255,166,0,.55)}.nvch .o i{background:var(--orange)}
+.nvch .r{border-color:rgba(255,90,95,.6)}.nvch .r i{background:var(--red)}
+.wl{margin:0;padding-left:18px}.wl li{margin:3px 0}
+.blk{display:flex;align-items:center;gap:14px;margin:12px 0;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(7,27,55,.7)}
+.blkviz{display:flex;gap:6px;flex:none}
+.blkviz i{width:16px;height:16px;border-radius:4px;background:#13294A;border:1px solid #2a4a74}
+.blk.on .blkviz i{animation:blkled 2.85s infinite}
+.blk.on .blkviz i:nth-child(2){animation-delay:.55s}.blk.on .blkviz i:nth-child(3){animation-delay:1.1s}
+@keyframes blkled{0%,8.7%{background:#2ECC71;box-shadow:0 0 10px #2ECC71;border-color:#2ECC71}9%,100%{background:#13294A;box-shadow:none}}
+.nwl .row{padding:8px 2px;border-top:1px solid var(--line);gap:8px;min-width:0}.nwl .row:first-child{border-top:0}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btnrow .btn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -420,12 +515,19 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
       <button class="on" data-f="all">Todas</button><button data-f="up">On</button><button data-f="down">Off</button>
     </div>
   </div>
+  <div class="ppx">
+    <button class="pill2" id="vobtn" onclick="voiceToggle()" aria-pressed="false"><span class="ico" data-i="spk"></span><span id="volbl">Aviso por voz</span><span class="vb"><i></i><i></i><i></i></span></button>
+    <button class="pill2 nw" id="nwbtn" onclick="newSheet()" hidden><span class="ico" data-i="spark"></span><b id="nwn">0</b> <span id="nwl">nuevos</span></button>
+    <span class="sp"></span>
+    <button class="pill2 shp" onclick="sharePP()" aria-label="Compartir"><span class="ico" data-i="share"></span><span class="lbl">Compartir</span></button>
+  </div>
   <div class="pages" id="pages"></div>
   <div class="grid" id="grid"></div>
   <div class="legend">
     <span><i class="lg" style="background:var(--orange);box-shadow:0 0 6px var(--orange)"></i>On</span>
     <span><i class="lg" style="background:#2E8FC0"></i>Off</span>
     <span><i class="lg" style="background:var(--red)"></i>Se ha caído</span>
+    <span><i class="lg nwc"></i>Nuevo</span>
     <span><b style="color:#FFC14D">✔</b> OK seguidos · <b style="color:#7fb7ff">✖</b> fallos</span>
   </div>
 
@@ -586,6 +688,11 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
   </div>
 
   <div data-tool="util" hidden>
+    <div class="card">
+      <div class="row"><h2 class="grow">Localizar mi puerto en el switch</h2></div>
+      <div class="tip" style="margin-bottom:8px">Hace parpadear con un ritmo reconocible el LED del puerto donde está enchufado el móvil.</div>
+      <button class="btn cy" style="width:100%" onclick="blinkOpen()">Hacer parpadear el puerto</button>
+    </div>
     <div class="card" id="updcard">
       <div class="row"><h2 class="grow">PulsePing</h2><span class="mono small mute" id="updver"></span></div>
       <div class="tip" id="updmsg" style="margin-bottom:8px">Busca si hay una versión nueva. Necesita internet un momento (Wi‑Fi o datos).</div>
@@ -676,7 +783,7 @@ async function api(path, body){
 }
 function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2400); }
 function openSheet(html){ $("#sheetbody").innerHTML=html; $("#shade").style.display="block"; requestAnimationFrame(()=>$("#sheet").classList.add("on")); }
-function closeSheet(){ if(typeof TR!=="undefined"&&TR.on) trafficStop(); $("#sheet").classList.remove("on","trfull"); setTimeout(()=>$("#shade").style.display="none",200); }
+function closeSheet(){ if(typeof TR!=="undefined"&&TR.on) trafficStop(); if(typeof PZ!=="undefined"&&PZ.run){ ptzHalt(); clearInterval(PZ.dt); } if(typeof BL!=="undefined") clearTimeout(BL.t); $("#sheet").classList.remove("on","trfull"); setTimeout(()=>$("#shade").style.display="none",200); }
 function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copiado"),()=>{prompt("Copia:",t)}); }
 function busy(btn, on, txt){ if(on){btn._t=btn.innerHTML;btn.innerHTML='<span class="spin"></span>'+(txt||"");btn.disabled=true}else{btn.innerHTML=btn._t||btn.innerHTML;btn.disabled=false} }
 function fmtT(t){ const d=new Date(t*1000); return d.toLocaleTimeString("es-ES",{hour12:false}); }
@@ -728,7 +835,7 @@ function showLink(){
     h+='<div class="warnbox" style="margin-top:12px">Activos: '+INFO.others_active.map(i=>esc(i.name+" ("+i.ip+")")).join(", ")+'. Desactiva Wi‑Fi y datos móviles para que todo vaya por el cable.</div>';
   if(e && !e.ip) h+='<div class="warnbox" style="margin-top:12px">Sin IP: la red no tiene DHCP. En Samsung: Ajustes → Conexiones → Más ajustes de conexión → Ethernet → IP estática. Pon una IP libre de la red de las cámaras (p. ej. 192.168.1.250).</div>';
   h+='<p class="small mute" style="margin-top:10px">Ping por: '+esc(INFO?INFO.icmp:"")+' · PulsePing '+esc(INFO?INFO.version:"")+'</p>';
-  h+='<div class="acts"><button class="btn pri" onclick="netSheet()">Tarjeta de red / IP</button><button class="btn" onclick="closeSheet()">Cerrar</button></div>';
+  h+='<div class="acts"><button class="btn pri" onclick="netSheet()">Tarjeta de red / IP</button><button class="btn cy" onclick="blinkOpen()">Localizar puerto</button></div><button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">Cerrar</button>';
   openSheet(h);
 }
 const ist=(i,c,v,l)=>'<div><span class="ii '+c+'">'+i+'</span><b>'+esc(v)+'</b><span>'+esc(l)+'</span></div>';
@@ -792,13 +899,13 @@ async function togglePulse(){
   try{
     await api("/api/scan/start",{range:pref+a+"-"+b, continuous:$("#cont").checked, interval:Math.min(3600,Math.max(1,parseInt($("#ival").value)||2)), timeout:1.0, ports:true});
     LS.set("ival",+$("#ival").value);
-    page=0; prevUp={}; pollScan();
+    page=0; prevUp={}; VO.last={}; KNOWN.ses=null; pollScan();
   }catch(e){ toast(e.message); }
 }
 async function pollScan(){
   clearTimeout(scanTimer);
   try{ SCAN = await api("/api/scan"); }catch(e){ scanTimer=setTimeout(pollScan,3000); return; }
-  renderGrid(); renderEvents();
+  knownScan(); voiceScan(); renderGrid(); renderEvents(); updNewUI();
   const run=SCAN.running;
   $("#t-scan").classList.toggle("running", !!run); if(!run) $("#t-scan").classList.remove("editing");
   if(run && SCAN.cfg && SCAN.cfg.spec) $("#runtxt").textContent = SCAN.cfg.spec.replace(/(\d+)-(\d+)$/,"$1–$2")+(SCAN.cfg.continuous?" · cada "+SCAN.cfg.interval+" s":"");
@@ -832,7 +939,8 @@ function renderGrid(){
     const pulse = h.up===true && SCAN.cycle!==prevUp[h.ip] ? " pulse":"";
     const tag = h.name || h.vendor || "";
     const st = h.sent ? (h.up ? '<span class="k">✔'+h.ok_row+'</span><span class="x">✖'+(h.sent-h.recv)+'</span>' : '<span class="x">✖'+h.fails_row+'</span>'+(h.recv?'<span class="k">✔'+h.recv+'</span>':'')) : '';
-    return '<div class="led '+cls+(h.changes>0&&h.recv>0?" flap":"")+pulse+'" data-ip="'+h.ip+'"><span class="top"><span class="lamp"></span><span class="oct">.'+h.ip.split(".")[3]+'</span></span>'+
+    const nw=KNOWN.cur&&KNOWN.cur.h[h.ip]&&KNOWN.cur.h[h.ip].n;
+    return '<div class="led '+cls+(h.changes>0&&h.recv>0?" flap":"")+pulse+(nw?" new"+(KNOWN.cur.h[h.ip].mc?" mc":""):"")+'" data-ip="'+h.ip+'">'+'<span class="top"><span class="lamp"></span><span class="oct">.'+h.ip.split(".")[3]+'</span></span>'+
       '<span class="ms">'+(h.up&&h.rtt!=null?(h.rtt<1?"<1":Math.round(h.rtt))+" ms":(lostH?"caída"+(h.last_up?" "+agoS(h.last_up):""):""))+'</span><span class="st">'+st+'</span>'+(tag?'<span class="tag">'+esc(tag)+'</span>':'')+'</div>';
   }).join("");
   sl.forEach(h=>{ if(h.up) prevUp[h.ip]=SCAN.cycle; });
@@ -892,7 +1000,7 @@ async function discoverCams(){
   const b=$("#discbtn"); busy(b,true," Buscando…");
   try{
     const r=await api("/api/discover?wait=4");
-    CAMS=r.devices||[]; CAMR=r; renderCams(r);
+    CAMS=r.devices||[]; CAMR=r; knownCams(CAMS); renderCams(r); updNewUI();
   }catch(e){ toast(e.message); }
   busy(b,false);
 }
@@ -951,12 +1059,13 @@ function renderCams(r){
     if(c.same_subnet===false) badges.push('<span class="badge o">OTRA SUBRED</span>');
     if(c.factory_ip) badges.push('<span class="badge o">IP DE FÁBRICA</span>');
     if(c.activated===false) badges.push('<span class="badge r">SIN ACTIVAR</span>');
+    if(isNewIp(c.ip)) badges.push(isNewIp(c.ip)==="mac"?'<span class="badge r">MAC CAMBIADA</span>':'<span class="badge c">NUEVO EN ESTA RED</span>');
     if(c.activated===true) badges.push('<span class="badge" style="border-color:#2ecc71;color:#2ecc71">ACTIVADA</span>');
     if(c.dhcp) badges.push('<span class="badge">DHCP</span>');
     if(!c.ip) badges.push('<span class="badge o">IPv4 DESCONOCIDA</span>');
     const bad=c.dup_ip||c.activated===false, warn=c.same_subnet===false||c.factory_ip||!c.ip;
     const dty=devType(c), nm=c.model||c.name||c.vendor||dty;
-    const ty=(c.activated===false?'<span class="ty r">Inactiva</span>':c.activated===true?'<span class="ty g">Activa</span>':'')+'';
+    const nmc=isNewIp(c.ip)==="mac", ty=(isNewIp(c.ip)?'<span class="nwt"'+(nmc?' style="background:var(--red);color:#fff"':'')+'>'+(nmc?"MAC ≠":"NUEVO")+'</span>':'')+(c.activated===false?'<span class="ty r">Inactiva</span>':c.activated===true?'<span class="ty g">Activa</span>':'')+'';
     return '<div class="dl" id="dl'+i+'"><div class="dlh" onclick="this.parentNode.classList.toggle(\'open\')"><span class="dot '+(bad?"bad":warn?"warn":"ok")+'"></span>'+devIco(devType(c))+'<span class="ip">'+esc(c.ip||"sin IPv4")+'</span><span class="nm">'+esc(nm)+'</span>'+ty+'<span class="chev">›</span></div><div class="dlb">'+
       '<div>'+badges.join("")+'</div>'+
       '<dl class="kv" style="margin-top:8px">'+kv("Tipo",dty)+(c.vendor?kv("Marca",c.vendor):"")+(c.name&&c.model?kv("Nombre",c.name):"")+(c.mac?kv("MAC",c.mac):"")+(c.serial?kv("Serie",c.serial):"")+
@@ -965,13 +1074,7 @@ function renderCams(r){
       (c.server?'<div class="small mute" style="margin-top:4px">'+esc(c.server)+'</div>':'')+
       (!c.ip?'<div class="warnbox" style="margin:10px 0 0">Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es <b>'+esc(c.vendor||"desconocido")+'</b>. Prueba el barrido profundo o PulsePing en sus redes de fábrica.</div>':'')+
       (c.same_subnet===false?'<div class="warnbox" style="margin:10px 0 0">Está en otra red ('+esc(c.net||c.ip)+'). Pon una IP de su red en el móvil para abrirla y configurarla.<button class="btn sm pri" style="margin-top:8px;width:100%" onclick="netSheet(\''+esc(c.ip.split(".").slice(0,3).join(".")+".")+'\')">Entrar en su red ('+esc(c.ip.split(".").slice(0,3).join("."))+'.250)</button></div>':'')+
-      '<div class="dacts">'+(c.ip&&c.same_subnet!==false?'<a class="btn pri sm" href="http://'+esc(c.ip)+(c.http_port&&c.http_port!=="80"?":"+esc(c.http_port):"")+'" target="_blank" rel="noopener">Web</a>':'')+
-      (c.ip?'<button class="btn cy sm" onclick="goCommission(\''+esc(c.ip)+'\')">Alta</button>':'')+
-      (c.ip&&c.same_subnet!==false&&/Cámara|Grabador|Videoportero/.test(dty)?'<button class="btn cy sm" onclick="goView(\''+esc(c.ip)+'\')">Vídeo</button>':'')+
-      (c.ip?'<button class="btn sm" onclick="getStreams('+i+',this)">RTSP</button>':'')+
-      (c.ip?'<button class="btn sm" onclick="goPing(\''+esc(c.ip)+'\')">Ping</button>':'')+
-      (c.ip?'<button class="btn cy sm" onclick="trafficOpen('+i+')">Tráfico</button>':'')+
-      (c.ip?'<button class="btn cy sm" onclick="netDevOpen('+i+')">Red / IP</button>':'')+'</div><div id="st'+i+'"></div></div></div>';
+      devActs(c,i,dty)+'</div></div>';
   }).join("")+'</div>';
   $("#camlist").innerHTML=h;
 }
@@ -989,6 +1092,377 @@ async function getStreams(i,btn){
   busy(btn,false);
 }
 
+
+
+/* ================= v4: iconos, compartir, control de cámara, NVR, aviso por voz, nuevos ================= */
+const ICO={
+ web:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.9 2.6 15.1 0 18M12 3c-2.6 2.9-2.6 15.1 0 18"/></svg>',
+ alta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="m9 13 2 2 4-4"/></svg>',
+ video:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
+ ptz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><path d="m10 4.5 2-2 2 2M10 19.5l2 2 2-2M4.5 10l-2 2 2 2M19.5 10l2 2-2 2"/></svg>',
+ locate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5"/></svg>',
+ nvr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 14h.01M10.5 14h.01M14 10h4"/><path d="M6 18v2M18 18v2"/></svg>',
+ rtsp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+ ping:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/></svg>',
+ traffic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 3.5-4 3 2.5L19 7"/></svg>',
+ net:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5V12M5.5 16.5V12h13v4.5"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"/></svg>',
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+ spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>'
+};
+const arrow=deg=>'<span style="display:flex;transform:rotate('+deg+'deg)">'+ICO.up+'</span>';
+function fillIcons(root){ (root||document).querySelectorAll(".ico[data-i]").forEach(e=>{ if(!e.firstChild) e.innerHTML=ICO[e.dataset.i]||""; }); }
+const T=x=>typeof trT==="function"?trT(x):x;
+const dtile=(ico,label,on,cls,extra)=>'<button class="dt'+(cls?" "+cls:"")+'" onclick="'+on+'"'+(extra||"")+'>'+ICO[ico]+'<span>'+label+'</span></button>';
+function devActs(c,i,dty){
+  if(!c.ip) return '<div class="dacts"></div>';
+  const same=c.same_subnet!==false, web='http://'+esc(c.ip)+(c.http_port&&c.http_port!=="80"?":"+esc(c.http_port):"");
+  let h='<div class="dacts">';
+  if(same) h+='<a class="dt pri" href="'+web+'" target="_blank" rel="noopener">'+ICO.web+'<span>Web</span></a>';
+  if(same&&dty==="Cámara") h+=dtile("ptz","Control","ptzOpen("+i+")","cy");
+  if(same&&dty==="Cámara") h+=dtile("locate","Identificar","ptzOpen("+i+",true)","cy");
+  if(same&&dty==="Grabador") h+=dtile("nvr","Estado NVR","nvrOpen("+i+")","gr");
+  if(same&&/Cámara|Grabador|Videoportero/.test(dty)) h+=dtile("video","Vídeo","goView('"+esc(c.ip)+"')","cy");
+  h+=dtile("alta","Alta","goCommission('"+esc(c.ip)+"')","");
+  h+=dtile("traffic","Tráfico","trafficOpen("+i+")","");
+  h+=dtile("net","Red / IP","netDevOpen("+i+")","");
+  h+=dtile("rtsp","RTSP","getStreams("+i+",this)","");
+  h+=dtile("ping","Ping","goPing('"+esc(c.ip)+"')","");
+  h+=dtile("share","Compartir","shareDev("+i+")","");
+  return h+'</div><div id="st'+i+'"></div>';
+}
+
+/* ---------- compartir (WhatsApp u otra app) ---------- */
+const SIGN="— PulsePing · Pulsar Vertex";
+async function shareOut(o){
+  const text=o.text+"\n"+SIGN;
+  try{
+    if(o.blob&&navigator.canShare){ const f=new File([o.blob],o.name,{type:o.blob.type}); if(navigator.canShare({files:[f]})){ await navigator.share({title:o.title,text,files:[f]}); return; } }
+    if(navigator.share){ await navigator.share({title:o.title,text}); return; }
+  }catch(e){ if(e&&e.name==="AbortError") return; }
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener");
+}
+const nowTxt=()=>{ const d=new Date(), z=n=>String(n).padStart(2,"0"); return z(d.getDate())+"/"+z(d.getMonth()+1)+"/"+d.getFullYear()+" "+z(d.getHours())+":"+z(d.getMinutes()); };
+function shareDev(i){
+  const c=CAMS[i]; if(!c) return; const L=[];
+  L.push("*"+T(devType(c))+"* · "+[c.vendor,c.model||c.name].filter(Boolean).join(" "));
+  L.push("IP: "+(c.ip||"—")+(c.mask?" / "+c.mask:"")+(c.gateway?" · GW "+c.gateway:""));
+  if(c.mac) L.push("MAC: "+c.mac); if(c.serial) L.push(T("Serie")+": "+c.serial); if(c.fw) L.push("Firmware: "+c.fw);
+  if(c.activated!=null) L.push(T("Estado")+": "+T(c.activated?"Activada":"Sin activar"));
+  if(c.http_port) L.push(T("Puerto web")+": "+c.http_port);
+  L.push(nowTxt());
+  shareOut({title:"PulsePing",text:L.join("\n")});
+}
+function sharePP(){
+  if(!SCAN||!SCAN.hosts.length){ toast("Pulsa PULSE primero"); return; }
+  const on=SCAN.hosts.filter(h=>h.up), lost=SCAN.hosts.filter(h=>h.up===false&&h.recv>0);
+  const spec=(SCAN.cfg&&SCAN.cfg.spec||"").replace(/(\d+)-(\d+)$/,"$1–$2");
+  const L=["*PulsePing* · "+spec, "🟠 "+on.length+" online · 🔵 "+SCAN.hosts.filter(h=>h.up===false).length+" offline"+(lost.length?" · 🔴 "+lost.length+" "+T(lost.length===1?"caída":"caídas"):"")];
+  if(lost.length){ L.push(""); L.push("*"+T("Caídas")+"*"); lost.forEach(h=>L.push("🔴 "+h.ip+(h.name?" "+h.name:"")+(h.last_up?" ("+T("última OK")+" "+fmtT(h.last_up)+")":""))); }
+  const nw=Object.keys(newList());
+  if(nw.length){ L.push(""); L.push("*"+T("Nuevos")+"*"); nw.forEach(ip=>L.push("✨ "+ip)); }
+  L.push(""); L.push("*Online*");
+  on.forEach(h=>L.push("🟠 "+h.ip+(h.rtt!=null?" · "+(h.rtt<1?"<1":Math.round(h.rtt))+" ms":"")+(h.name||h.vendor?" · "+(h.name||h.vendor):"")));
+  L.push(""); L.push(nowTxt());
+  shareOut({title:"PulsePing",text:L.join("\n")});
+}
+
+/* ---------- credenciales ---------- */
+const credRow=(p,fn,lbl)=>'<div class="credr"><input type="text" id="'+p+'user" value="'+esc(val("cuser")||"admin")+'" placeholder="Usuario" aria-label="Usuario" autocapitalize="off" autocomplete="off">'+
+  '<input type="password" id="'+p+'pass" value="'+esc($("#cpass").value)+'" placeholder="Contraseña" aria-label="Contraseña"><button class="btn sm cy" id="'+p+'go" onclick="'+fn+'">'+(lbl||"Conectar")+'</button></div>';
+const warnL=a=>'<div class="warnbox" style="margin:10px 0 0">'+a.map(esc).join("<br>")+'</div>';
+
+/* ---------- control de cámara: PTZ, zoom, foco, identificar ---------- */
+const PZ={ip:null,dev:null,cap:null,run:false,timer:null,sp:LS.get("pzsp",2),fails:0,best:0,demo:{x:0,y:0,z:1,f:2.5,ir:false,v:[0,0,0,0]},dt:null,frame:null};
+const PZSP=[.25,.5,1];
+function ptzOpen(i,ident){
+  const c=CAMS[i]; if(!c) return; PZ.dev=c; PZ.ip=c.ip; PZ.cap=null; PZ.best=0; PZ.fails=0; PZ.ident=!!ident;
+  $("#sheet").classList.add("trfull");
+  openSheet('<div class="pz"><div class="shh"><h2>Control · <span class="mono">'+esc(c.ip)+'</span></h2><span class="badge c" id="pzm">…</span></div>'+
+    '<div class="small mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc([devType(c),c.vendor,c.model||c.name].filter(Boolean).join(" · "))+'</div>'+
+    credRow("pz","ptzConnect()")+
+    '<div class="pzview"><canvas id="pzcv"></canvas><div class="pzhud"><span class="pzl" id="pzl">…</span><span class="pzsh" id="pzsh"></span></div><div class="pzbar"><i id="pzbi"></i></div><div class="pzmsg" id="pzmsg">Conectando…</div></div>'+
+    '<div id="pzctl"></div>'+
+    '<div class="btnrow"><button class="btn sm" onclick="ptzShare()">'+ICO.share+' Compartir foto</button><button class="btn sm" onclick="closeSheet()">Cerrar</button></div></div>');
+  ptzConnect();
+}
+async function ptzConnect(){
+  const b=$("#pzgo"); if(!b) return; busy(b,true); ptzHalt();
+  let r; try{ r=await api("/api/dev/open",{ip:PZ.ip,user:val("pzuser"),pass:$("#pzpass").value,port:PZ.dev.http_port||""}); }
+  catch(e){ busy(b,false); $("#pzctl").innerHTML=warnL([e.message]); $("#pzmsg").textContent=e.message; return; }
+  busy(b,false); PZ.cap=r; $("#pzm").textContent=r.method||"—";
+  const dis=x=>x?"":" disabled";
+  const hb=(mv,ico,lbl)=>'<button class="pb" data-mv="'+mv+'" aria-label="'+lbl+'"'+dis(mv[0]==="p"?r.ptz:mv[0]==="z"?r.zoom:r.focus)+'>'+ico+'</button>';
+  let h='';
+  if(r.errors&&r.errors.length&&!r.usable) h+=warnL(r.errors);
+  h+='<div class="pzctl"><div class="dpad">'+
+    hb("p:-1:1",arrow(-45),"Arriba izquierda")+hb("p:0:1",arrow(0),"Arriba")+hb("p:1:1",arrow(45),"Arriba derecha")+
+    hb("p:-1:0",arrow(-90),"Izquierda")+'<button class="pb ctr" id="pzspb" onclick="ptzSpeed()" aria-label="Velocidad">'+["½×","1×","2×"][PZ.sp]+'</button>'+hb("p:1:0",arrow(90),"Derecha")+
+    hb("p:-1:-1",arrow(-135),"Abajo izquierda")+hb("p:0:-1",arrow(180),"Abajo")+hb("p:1:-1",arrow(135),"Abajo derecha")+
+    (r.ptz?'':'<div class="pzfix">Cámara fija<br>sin motor</div>')+'</div>'+
+    '<div class="zcol"><span class="lb">Zoom</span>'+hb("z:0:1",ICO.plus,"Acercar")+hb("z:0:-1",ICO.minus,"Alejar")+'</div>'+
+    '<div class="zcol"><span class="lb">Foco</span>'+hb("f:0:1",ICO.plus,"Foco lejos")+hb("f:0:-1",ICO.minus,"Foco cerca")+'</div></div>';
+  if((r.presets||[]).length) h+='<div class="pzpre">'+r.presets.map(p=>'<span class="chip" onclick="ptzPreset(\''+esc(p.token)+'\',this)">'+esc(p.name)+'</span>').join("")+'</div>';
+  h+='<div class="pzid"><button class="btn cy" id="pzidb" onclick="ptzIdentify()"'+(r.ircut||r.ptz?"":" disabled")+'>'+ICO.locate+' Identificar cámara</button>'+
+    '<div class="small mute" id="pzidt">'+(r.ircut||r.ptz?T('Alterna día/noche unos segundos: se oye el clic del filtro IR y los LEDs infrarrojos se encienden y apagan')+(r.ptz?T('; además gira a un lado y a otro'):'')+T('. Después vuelve a como estaba.'):T('Esta cámara no permite cambiar día/noche ni moverse a distancia.'))+'</div></div>';
+  $("#pzctl").innerHTML=h; translate($("#pzctl")); pzBind();
+  PZ.run=true; pzLoop();
+  if(PZ.ident&&(r.ircut||r.ptz)){ PZ.ident=false; ptzIdentify(); }
+}
+function translate(el){ if(el&&LANG==="en"&&typeof trNode==="function") trNode(el); }
+function ptzSpeed(){ PZ.sp=(PZ.sp+1)%3; LS.set("pzsp",PZ.sp); $("#pzspb").textContent=["½×","1×","2×"][PZ.sp]; }
+function pzBind(){
+  $$("#pzctl [data-mv]").forEach(b=>{
+    const go=e=>{ e.preventDefault(); if(b.disabled) return; try{b.setPointerCapture(e.pointerId)}catch(_){}
+      b.classList.add("act"); if(navigator.vibrate) navigator.vibrate(12); const [k,a,v]=b.dataset.mv.split(":"); pzMove(k,+a,+v); };
+    const end=()=>{ if(!b.classList.contains("act")) return; b.classList.remove("act"); pzMove(b.dataset.mv[0],0,0); };
+    b.addEventListener("pointerdown",go); ["pointerup","pointercancel","lostpointercapture"].forEach(x=>b.addEventListener(x,end));
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+}
+async function pzMove(k,a,v){
+  const sp=PZSP[PZ.sp]; if(DEMO) pzDemoMove(k,a*sp,v*sp);
+  try{
+    const r = k==="f" ? await api("/api/dev/focus",{ip:PZ.ip,speed:v*.5}) :
+      await api("/api/dev/move",{ip:PZ.ip,pan:k==="p"?a*sp:0,tilt:k==="p"?v*sp:0,zoom:k==="z"?v*Math.max(.5,sp):0});
+    if(r&&r.ok===false) toast(r.error);
+  }catch(e){ toast(e.message); }
+}
+async function ptzPreset(tok,el){ $$(".pzpre .chip").forEach(x=>x.classList.toggle("on",x===el)); try{ const r=await api("/api/dev/preset",{ip:PZ.ip,token:tok}); if(!r.ok) toast(r.error); if(DEMO){ const n=+tok||1; Object.assign(PZ.demo,{x:(n*137)%300-150,y:(n*41)%60-30,z:1+(n%3)*.6}); } }catch(e){ toast(e.message); } }
+async function ptzIdentify(){
+  const b=$("#pzidb"); if(!b) return; busy(b,true," Identificando…");
+  let r; try{ r=await api("/api/dev/identify",{ip:PZ.ip}); }catch(e){ busy(b,false); toast(e.message); return; }
+  if(!r.ok){ busy(b,false); toast(r.error); return; }
+  let left=r.secs||11; PZ.demo.idt=Date.now()+left*1000;
+  const tick=()=>{ const el=$("#pzidb"); if(!el) return; if(left<=0){ busy(el,false); $("#pzidt").textContent=T("Hecho. La cámara ha vuelto a su modo de día/noche anterior."); return; }
+    el.innerHTML='<span class="spin"></span> '+T("Identificando…")+' '+left+' s'; left--; setTimeout(tick,1000); };
+  $("#pzidt").textContent=T("Mira las cámaras: la que parpadea su infrarrojo")+(r.ptz?T(" y gira"):"")+T(" es esta."); tick();
+}
+function ptzHalt(){ PZ.run=false; clearTimeout(PZ.timer); }
+async function pzLoop(){
+  if(!PZ.run||!$("#pzcv")) { PZ.run=false; return; }
+  const t0=Date.now();
+  try{
+    let img;
+    if(DEMO){ await new Promise(r=>setTimeout(r,120)); img=pzDemoFrame(); }
+    else{ const r=await fetch("/api/dev/snap?ip="+encodeURIComponent(PZ.ip)+"&t="+t0,{cache:"no-store"});
+      if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||("HTTP "+r.status)); img=await createImageBitmap(await r.blob()); }
+    pzDraw(img); PZ.fails=0; $("#pzmsg").style.display="none"; const l=$("#pzl"); l.textContent=T("EN VIVO"); l.className="pzl on";
+  }catch(e){ PZ.fails++; if(PZ.fails>1){ const m=$("#pzmsg"); if(m){ m.style.display="flex"; m.textContent=T("Sin imagen")+": "+e.message; } const l=$("#pzl"); if(l){ l.textContent=T("SIN IMAGEN"); l.className="pzl"; } } }
+  if(PZ.run) PZ.timer=setTimeout(pzLoop,Math.max(150,(PZ.fails>3?2500:650)-(Date.now()-t0)));
+}
+function pzDraw(img){
+  const cv=$("#pzcv"); if(!cv) return; const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*d)){ cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); }
+  const g=cv.getContext("2d"), iw=img.width, ih=img.height, k=Math.min(cv.width/iw,cv.height/ih), w=iw*k, h=ih*k;
+  g.fillStyle="#020B18"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
+  PZ.frame=img;
+  // nitidez (varianza del laplaciano en el centro de la imagen): sube al enfocar
+  try{
+    const S=160, oc=pzDraw.oc||(pzDraw.oc=document.createElement("canvas")); oc.width=S; oc.height=S*ih/iw|0;
+    const og=oc.getContext("2d",{willReadFrequently:true}); og.drawImage(img,0,0,oc.width,oc.height);
+    const x0=oc.width*.25|0,y0=oc.height*.25|0,W=oc.width*.5|0,H=oc.height*.5|0, px=og.getImageData(x0,y0,W,H).data;
+    const L=new Float32Array(W*H); for(let i=0;i<W*H;i++) L[i]=.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2];
+    let s=0,s2=0,n=0; for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x, v=4*L[i]-L[i-1]-L[i+1]-L[i-W]-L[i+W]; s+=v; s2+=v*v; n++; }
+    const sc=n?Math.round(s2/n-(s/n)*(s/n)):0; PZ.best=Math.max(PZ.best,sc);
+    $("#pzsh").innerHTML=T("Nitidez")+' <b>'+sc+'</b> · '+T("mejor")+' '+PZ.best; $("#pzbi").style.width=(PZ.best?Math.round(100*sc/PZ.best):0)+"%";
+  }catch(e){}
+}
+function ptzShare(){
+  const cv=$("#pzcv"); if(!cv||!PZ.frame){ toast("Todavía no hay imagen"); return; }
+  const c=PZ.dev, oc=document.createElement("canvas"); oc.width=PZ.frame.width; oc.height=PZ.frame.height; oc.getContext("2d").drawImage(PZ.frame,0,0);
+  oc.toBlob(bl=>shareOut({title:"PulsePing",text:"📷 "+[c.vendor,c.model||c.name].filter(Boolean).join(" ")+" · "+c.ip+"\n"+nowTxt(),blob:bl,name:"camara_"+c.ip.replace(/\./g,"-")+".jpg"}),"image/jpeg",.88);
+}
+function pzDemoMove(k,a,v){
+  clearInterval(PZ.dt); if(!a&&!v) return;
+  PZ.dt=setInterval(()=>{ const D=PZ.demo; if(k==="p"){ D.x=Math.max(-400,Math.min(400,D.x+a*14)); D.y=Math.max(-60,Math.min(60,D.y-v*6)); }
+    else if(k==="z") D.z=Math.max(1,Math.min(4,D.z*(1+v*.05))); else D.f=Math.max(0,Math.min(8,D.f+v*.35)); },60);
+}
+function pzDemoFrame(){
+  const D=PZ.demo, W=960, H=540, c=pzDemoFrame.c||(pzDemoFrame.c=document.createElement("canvas")); c.width=W; c.height=H; const g=c.getContext("2d");
+  const ir=D.idt&&Date.now()<D.idt&&Math.floor((D.idt-Date.now())/1400)%2===0;
+  g.save(); g.filter="blur("+Math.abs(D.f-2.5).toFixed(1)+"px)"+(ir?" grayscale(1) brightness(1.15)":"");
+  g.translate(W/2,H/2); g.scale(D.z,D.z); g.translate(-W/2-D.x,-H/2-D.y);
+  const sky=g.createLinearGradient(0,-200,0,330); sky.addColorStop(0,"#5d8fc4"); sky.addColorStop(1,"#c9dcec"); g.fillStyle=sky; g.fillRect(-900,-300,2800,640);
+  g.fillStyle="#7d858c"; g.fillRect(-900,330,2800,600);
+  for(let i=-6;i<14;i++){ g.fillStyle=["#b9a68e","#9fa9b3","#c7b9a3","#8e98a4"][(i+12)%4]; const bx=i*130, bh=120+((i*53)%90+90)%90; g.fillRect(bx,330-bh,110,bh);
+    g.fillStyle="rgba(30,50,80,.55)"; for(let y=330-bh+14;y<315;y+=26) for(let x=bx+12;x<bx+100;x+=24) g.fillRect(x,y,12,14); }
+  g.strokeStyle="#f3f3f3"; g.lineWidth=3; for(let i=-8;i<18;i++){ g.beginPath(); g.moveTo(i*110,560); g.lineTo(i*110+60,380); g.stroke(); }
+  [[60,"#c0392b"],[300,"#2c3e50"],[520,"#ecf0f1"],[780,"#2980b9"]].forEach(([x,col])=>{ g.fillStyle=col; g.fillRect(x,430,150,52); g.fillRect(x+25,400,95,36); g.fillStyle="#111"; g.beginPath(); g.arc(x+32,484,15,0,7); g.arc(x+118,484,15,0,7); g.fill(); });
+  g.restore();
+  g.fillStyle="rgba(0,0,0,.45)"; g.fillRect(14,H-44,290,30); g.fillStyle="#fff"; g.font="600 18px monospace";
+  const d=new Date(), z=n=>String(n).padStart(2,"0"); g.fillText(d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds()),24,H-22);
+  g.fillText("Camera 01",W-130,H-22);
+  return c;
+}
+
+/* ---------- estado del grabador (NVR) ---------- */
+const NV={dev:null,r:null};
+const fmtGB=g=>g==null?"—":g>=1000?(g/1024).toFixed(g>=10240?0:1).replace(".",",")+" TB":Math.round(g)+" GB";
+const fmtUp=s=>{ if(!s) return "—"; const d=Math.floor(s/86400), h=Math.floor(s%86400/3600); return d?d+" d "+h+" h":h+" h "+Math.floor(s%3600/60)+" min"; };
+function nvrOpen(i){
+  const c=CAMS[i]; if(!c) return; NV.dev=c; NV.r=null; $("#sheet").classList.add("trfull");
+  openSheet('<div class="nv"><div class="shh"><h2>Estado del grabador</h2><span class="badge c" id="nvm">…</span></div>'+
+    '<div class="small mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="mono">'+esc(c.ip)+'</span> · '+esc([c.vendor,c.model||c.name].filter(Boolean).join(" "))+'</div>'+
+    credRow("nv","nvrRead()","Leer")+'<div id="nvout"><div class="trpanel"><div class="small mute"><span class="spin"></span> Leyendo discos, canales y grabaciones…</div></div></div>'+
+    '<div class="btnrow"><button class="btn sm" onclick="nvrShare()">'+ICO.share+' Compartir</button><button class="btn sm" onclick="closeSheet()">Cerrar</button></div></div>');
+  nvrRead();
+}
+async function nvrRead(){
+  const b=$("#nvgo"); if(!b) return; busy(b,true);
+  let r; try{ r=await api("/api/nvr",{ip:NV.dev.ip,user:val("nvuser"),pass:$("#nvpass").value,port:NV.dev.http_port||""}); }
+  catch(e){ r={ok:false,error:e.message}; }
+  busy(b,false); NV.r=r;
+  if(!r.ok){ $("#nvout").innerHTML=warnL([r.error||"Error"]); $("#nvm").textContent="—"; return; }
+  $("#nvm").textContent=r.method||"";
+  const rt=r.retention||{}, cap=rt.cap_gb, used=rt.used_gb, pct=cap?Math.round(100*used/cap):0, days=rt.days;
+  const dcls=days==null?"warn":days<7?"bad":days<15?"warn":"";
+  const disksOk=(r.disks||[]).filter(k=>!/error|abnormal|unformat|uninit|fail/i.test(k.status||"")).length;
+  const ch=r.channels||[], onl=ch.filter(c=>c.online===true).length, rec=ch.filter(c=>c.recording===true).length, knownOn=ch.some(c=>c.online!=null), knownRec=ch.some(c=>c.recording!=null);
+  let h='<div class="trpanel"><div class="nvhero"><div class="nvd '+dcls+'"><b>'+(days==null?"—":days>=10?Math.round(days):String(days).replace(".",","))+'</b><span>'+T("días")+'</span></div>'+
+    '<div style="flex:1;min-width:0"><div class="nvt">'+T("Grabación estimada")+'</div><div class="small mute">'+esc(rt.method?(LANG==="en"?rt.method:rt.method.replace(/(\d)\.(\d)/g,"$1,$2")):"No hay datos suficientes para calcularlo")+'</div>'+
+    (cap?'<div class="hbar"><i style="width:'+pct+'%"></i></div><div class="small mono">'+fmtGB(used)+' / '+fmtGB(cap)+' · '+pct+'%'+(rt.gb_day?' · '+String(rt.gb_day).replace(".",",")+' GB/'+T("día"):'')+'</div>':'')+
+    '</div></div>'+
+    '<div class="nvk"><div><b class="'+(disksOk===(r.disks||[]).length&&disksOk?"ok":"bd")+'">'+disksOk+'/'+(r.disks||[]).length+'</b><span>'+T("discos OK")+'</span></div>'+
+    '<div><b class="'+(!knownOn?"":onl===ch.length?"ok":"wr")+'">'+(knownOn?onl+'/'+ch.length:ch.length||"—")+'</b><span>'+T(knownOn?"canales online":"canales")+'</span></div>'+
+    '<div><b class="'+(!knownRec?"":rec>=onl?"ok":"wr")+'">'+(knownRec?rec+'/'+ch.length:"—")+'</b><span>'+T("grabando")+'</span></div>'+
+    (r.cpu!=null?'<div><b>'+r.cpu+'%</b><span>CPU</span></div>':'')+(r.mem!=null?'<div><b>'+r.mem+'%</b><span>'+T("memoria")+'</span></div>':'')+
+    (r.uptime_s?'<div><b>'+fmtUp(r.uptime_s)+'</b><span>'+T("encendido")+'</span></div>':'')+'</div></div>';
+  h+=(r.warnings||[]).length?'<div class="warnbox" style="margin:8px 0 0"><b>'+T("Revisar")+'</b><ul class="wl">'+r.warnings.map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul></div>':'<div class="ndok">✔ '+T("Todo correcto: discos sanos y canales grabando.")+'</div>';
+  h+='<div class="trpanel"><div class="trpt"><b>'+T("Discos")+'</b><span class="small mute">'+(r.disks||[]).length+'</span></div>'+((r.disks||[]).length?r.disks.map(k=>{
+      const p=k.cap_mb?Math.round(100*(k.cap_mb-(k.free_mb||0))/k.cap_mb):0, bad=/error|abnormal|unformat|fail/i.test(k.status||"");
+      return '<div class="nvdisk"><div class="row"><b class="grow mono" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(k.name)+'</b>'+
+        (k.temp!=null?'<span class="small'+(k.temp>=55?'" style="color:var(--red)':' mute')+'">'+k.temp+' °C</span>':'')+'<span class="badge '+(bad?"r":"")+'"'+(bad?'':' style="border-color:#2ecc71;color:#2ecc71"')+'>'+esc((k.status||"ok").toUpperCase())+'</span></div>'+
+        '<div class="hbar"><i style="width:'+p+'%"></i></div><div class="small mute mono">'+fmtGB(k.cap_mb?(k.cap_mb-(k.free_mb||0))/1024:null)+' / '+fmtGB(k.cap_mb?k.cap_mb/1024:null)+
+        (k.smart?' · SMART '+esc(k.smart):'')+(k.power_days?' · '+k.power_days+' '+T("días encendido"):'')+(k.type?' · '+esc(k.type):'')+'</div></div>'; }).join(""):'<div class="small mute">'+T("Sin discos")+'</div>')+'</div>';
+  if(ch.length) h+='<div class="trpanel"><div class="trpt"><b>'+T("Canales")+'</b><span class="small mute"><span style="color:#2ECC71">●</span> '+T("graba")+' · <span style="color:var(--orange)">●</span> '+T("no graba")+' · <span style="color:var(--red)">●</span> '+T("sin conexión")+'</span></div><div class="nvch">'+
+    ch.map(c=>{ const k=c.online===false?"r":c.recording===false?"o":(c.recording||c.online)?"g":"", t=c.online===false?"sin conexión":c.recording===false?"no graba":c.recording?"graba":c.online?"online":"";
+      return '<div class="'+k+'" title="'+esc(c.ip||"")+'"><b><i></i>D'+c.id+'</b><span>'+esc(c.name||c.ip||T(t))+'</span><span>'+T(t)+'</span></div>'; }).join("")+'</div></div>';
+  h+='<div class="trpanel"><dl class="kv">'+kv("Modelo",r.model||"—")+(r.name?kv("Nombre",r.name):"")+kv("Serie",r.serial||"—")+kv("Firmware",r.fw||"—")+
+    (r.oldest?kv("Grabación más antigua",new Date(r.oldest).toLocaleString()):"")+'</dl></div>';
+  $("#nvout").innerHTML=h; translate($("#nvout"));
+}
+function nvrShare(){
+  const r=NV.r, c=NV.dev; if(!r||!r.ok){ toast("Lee primero el grabador"); return; }
+  const rt=r.retention||{}, ch=r.channels||[], L=[];
+  L.push("*"+T("Estado del grabador")+"* · "+(r.model||c.model||"")+" · "+c.ip);
+  L.push("💾 "+T("Grabación estimada")+": *"+(rt.days!=null?String(rt.days).replace(".",",")+" "+T("días"):"—")+"*"+(rt.method?" ("+rt.method+")":""));
+  if(rt.cap_gb) L.push("🗄 "+fmtGB(rt.used_gb)+" / "+fmtGB(rt.cap_gb)+(rt.gb_day?" · "+String(rt.gb_day).replace(".",",")+" GB/"+T("día"):""));
+  (r.disks||[]).forEach(k=>L.push("• "+k.name+": "+(k.status||"ok")+(k.temp!=null?" · "+k.temp+" °C":"")+(k.smart?" · SMART "+k.smart:"")));
+  if(ch.length){ const on=ch.filter(x=>x.online===true).length, rec=ch.filter(x=>x.recording===true).length; L.push("📷 "+T("Canales")+": "+ch.length+(ch.some(x=>x.online!=null)?" · online "+on:"")+(ch.some(x=>x.recording!=null)?" · "+T("grabando")+" "+rec:"")); }
+  if((r.warnings||[]).length){ L.push(""); L.push("⚠️ *"+T("Revisar")+"*"); r.warnings.forEach(w=>L.push("• "+w)); } else L.push("✅ "+T("Todo correcto: discos sanos y canales grabando."));
+  L.push(""); L.push("FW "+(r.fw||"—")+" · S/N "+(r.serial||"—")); L.push(nowTxt());
+  shareOut({title:"PulsePing NVR",text:L.join("\n")});
+}
+
+/* ---------- aviso por voz (modo escalera): solo cuando un equipo vuelve online ---------- */
+const VO={on:false,last:{},q:[],t:null,ctx:null,wake:null};
+function voiceUI(){ const b=$("#vobtn"); if(!b) return; b.classList.toggle("on",VO.on); b.setAttribute("aria-pressed",VO.on); $("#volbl").textContent=T(VO.on?"Voz activada":"Aviso por voz"); }
+async function voiceToggle(){
+  VO.on=!VO.on; LS.set("voice",VO.on); voiceUI();
+  if(VO.on){ beep(); setTimeout(()=>say(LANG==="en"?"Voice alerts on":"Aviso por voz activado"),220); wakeOn(); toast("Te avisaré con un pitido y la IP cuando un equipo vuelva online"); }
+  else { try{speechSynthesis.cancel()}catch(e){} wakeOff(); }
+}
+function beep(){ try{ const C=VO.ctx||(VO.ctx=new (window.AudioContext||window.webkitAudioContext)()); if(C.state==="suspended") C.resume();
+  const o=C.createOscillator(), g=C.createGain(), t=C.currentTime; o.type="sine"; o.frequency.setValueAtTime(1046,t);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+  o.connect(g).connect(C.destination); o.start(t); o.stop(t+0.25); }catch(e){} }
+function say(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang=LANG==="en"?"en-GB":"es-ES"; u.rate=1.05; u.pitch=1; speechSynthesis.speak(u); }catch(e){} }
+async function wakeOn(){ try{ if(navigator.wakeLock&&!VO.wake){ VO.wake=await navigator.wakeLock.request("screen"); VO.wake.addEventListener("release",()=>VO.wake=null); } }catch(e){} }
+function wakeOff(){ try{ VO.wake&&VO.wake.release(); }catch(e){} VO.wake=null; }
+document.addEventListener("visibilitychange",()=>{ if(VO.on&&document.visibilityState==="visible") wakeOn(); });
+function voiceScan(){
+  if(!SCAN||!SCAN.hosts) return; const back=[];
+  SCAN.hosts.forEach(h=>{ const was=VO.last[h.ip]; if(was===false&&h.up===true) back.push(h.ip.split(".")[3]); VO.last[h.ip]=h.up; });
+  if(!VO.on||!back.length) return;
+  VO.q.push(...back); clearTimeout(VO.t);
+  VO.t=setTimeout(()=>{ const q=VO.q.splice(0); beep(); setTimeout(()=>say(q.join(", ")+" online"),260); },350);
+}
+
+/* ---------- equipos nuevos frente a los ya conocidos ---------- */
+const KNOWN={cur:null,pref:null,ses:null};
+const knGet=p=>LS.get("kn_"+p,null), knSet=(p,v)=>LS.set("kn_"+p,v);
+const prefOf=ip=>ip.split(".").slice(0,3).join(".")+".";
+function knownScan(){
+  if(!SCAN||!SCAN.cfg||!SCAN.cfg.spec||!SCAN.hosts.length) return;
+  const pref=prefOf(SCAN.hosts[0].ip); let k=knGet(pref)||{c:"",h:{}}; const now=Math.round(Date.now()/1000);
+  let cov=k.c.padEnd(256,"0"), ch=false;
+  if(SCAN.cycle<1){ KNOWN.cur=k; KNOWN.pref=pref; return; }
+  // primera vuelta completa de esta sesión: lo que no se había mirado nunca en esta red se toma como referencia
+  if(!KNOWN.ses||KNOWN.ses!==SCAN.cfg.spec+"|"+pref){
+    KNOWN.ses=SCAN.cfg.spec+"|"+pref; const nb=[];
+    SCAN.hosts.forEach(h=>{ const o=+h.ip.split(".")[3]; if(cov[o]==="0"){ if(h.recv>0&&!k.h[h.ip]){ k.h[h.ip]={m:h.mac||"",f:now}; nb.push(h.ip); } cov=cov.slice(0,o)+"1"+cov.slice(o+1); ch=true; } });
+    if(nb.length) toast(T("Referencia guardada")+": "+nb.length+" "+T("equipos conocidos en")+" "+pref+"x");
+  }
+  SCAN.hosts.forEach(h=>{ if(!(h.recv>0)) return; const e=k.h[h.ip];
+    if(!e){ k.h[h.ip]={m:h.mac||"",f:now,n:1}; ch=true; toast(T("Equipo nuevo")+": "+h.ip); }
+    else if(h.mac){ if(!e.m){ e.m=h.mac; ch=true; } else if(e.m.toUpperCase()!==h.mac.toUpperCase()&&!e.mc){ e.mc=h.mac; e.n=1; ch=true; toast(T("MAC cambiada en")+" "+h.ip); } } });
+  k.c=cov.replace(/0+$/,""); if(ch) knSet(pref,k); KNOWN.cur=k; KNOWN.pref=pref;
+}
+function knownCams(list){
+  const by={}; list.forEach(c=>{ if(c.ip&&c.same_subnet!==false) (by[prefOf(c.ip)]=by[prefOf(c.ip)]||[]).push(c); });
+  const now=Math.round(Date.now()/1000);
+  Object.entries(by).forEach(([pref,cs])=>{ let k=knGet(pref)||{c:"",h:{}}; const first=!k.d; let ch=false;
+    cs.forEach(c=>{ const e=k.h[c.ip]; if(!e){ k.h[c.ip]={m:c.mac||"",f:now,n:first?0:1}; ch=true; } else if(c.mac&&!e.m){ e.m=c.mac; ch=true; }
+      else if(c.mac&&e.m&&e.m.toUpperCase()!==c.mac.toUpperCase()&&!e.mc){ e.mc=c.mac; e.n=1; ch=true; } });
+    if(first){ k.d=1; ch=true; } if(ch) knSet(pref,k); if(KNOWN.pref===pref) KNOWN.cur=k; });
+}
+function isNewIp(ip){ if(!ip) return false; const k=(KNOWN.pref===prefOf(ip)&&KNOWN.cur)||knGet(prefOf(ip)); const e=k&&k.h[ip]; return e&&e.n?(e.mc?"mac":true):false; }
+function newList(){ const k=KNOWN.cur; if(!k) return {}; return Object.fromEntries(Object.entries(k.h).filter(([,e])=>e.n)); }
+function updNewUI(){
+  let n=Object.keys(newList()).length;
+  if(!KNOWN.cur&&CAMS.length){ const ps=[...new Set(CAMS.filter(c=>c.ip).map(c=>prefOf(c.ip)))]; n=ps.reduce((a,p)=>{ const k=knGet(p); return a+(k?Object.values(k.h).filter(e=>e.n).length:0); },0); }
+  const b=$("#nwbtn"); if(!b) return; b.hidden=!n; $("#nwn").textContent=n; $("#nwl").textContent=T(n===1?"nuevo":"nuevos");
+}
+function newSheet(){
+  const pref=KNOWN.pref||(CAMS.find(c=>c.ip)&&prefOf(CAMS.find(c=>c.ip).ip)); if(!pref) return; const k=knGet(pref)||{h:{}};
+  const L=Object.entries(k.h).filter(([,e])=>e.n).sort((a,b)=>+a[0].split(".")[3]-+b[0].split(".")[3]);
+  const host=ip=>(SCAN&&SCAN.hosts.find(h=>h.ip===ip))||{}, cam=ip=>CAMS.find(c=>c.ip===ip)||{};
+  const tot=Object.keys(k.h).length;
+  openSheet('<div class="shh"><h2>Equipos nuevos · <span class="mono">'+esc(pref)+'x</span></h2></div>'+
+    '<div class="small mute" style="margin-top:2px">'+tot+' '+T("equipos en la referencia de esta red")+'</div>'+
+    '<div class="trpanel nwl">'+(L.length?L.map(([ip,e])=>{ const h=host(ip), c=cam(ip), nm=c.model||c.name||h.name||h.vendor||c.vendor||"";
+      return '<div class="row"><span class="dlh" style="padding:0;min-height:0"><span class="nwt" style="'+(e.mc?"background:var(--red);color:#fff":"")+'">'+(e.mc?"MAC":"NUEVO")+'</span></span><b class="mono" style="flex:none">'+esc(ip)+'</b>'+
+        '<span class="small mute grow" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.mc?T("antes")+" "+e.m+" → "+e.mc:(nm||e.m||""))+'</span><span class="small mute" style="flex:none">'+fmtT(e.f)+'</span></div>'; }).join(""):'<div class="small mute">'+T("Ningún equipo nuevo.")+'</div>')+'</div>'+
+    '<div class="tip">La primera vez que se mira una red, lo que hay se guarda como referencia. A partir de ahí, lo que aparece es «nuevo» hasta que lo marques como conocido.</div>'+
+    '<button class="btn pri" style="width:100%" onclick="newAck(\''+esc(pref)+'\')">Marcar como conocidos</button><button class="btn" style="width:100%;margin-top:8px" onclick="newReset(\''+esc(pref)+'\')">Reiniciar referencia</button>'+
+    '<button class="btn" style="width:100%;margin-top:8px" onclick="closeSheet()">Cerrar</button>');
+}
+function newAck(pref){ const k=knGet(pref); if(!k) return; Object.values(k.h).forEach(e=>{ if(e.mc){ e.m=e.mc; delete e.mc; } delete e.n; }); knSet(pref,k); if(KNOWN.pref===pref) KNOWN.cur=k; closeSheet(); updNewUI(); renderGrid(); if(CAMR) renderCams(CAMR); toast("Marcados como conocidos"); }
+function newReset(pref){ if(!confirm(T("¿Borrar la referencia de")+" "+pref+"x?\n"+T("Lo que esté conectado en la próxima búsqueda pasará a ser la nueva referencia."))) return;
+  LS.set("kn_"+pref,null); try{localStorage.removeItem("pp_kn_"+pref)}catch(e){} KNOWN.cur=null; KNOWN.ses=null; closeSheet(); updNewUI(); renderGrid(); if(CAMR) renderCams(CAMR); toast("Referencia borrada"); }
+
+/* ---------- localizar el puerto del switch ---------- */
+const BL={t:null};
+function blinkOpen(){
+  openSheet('<div class="shh"><h2>Localizar mi puerto</h2></div>'+
+    '<p class="small mute" style="margin:6px 0 0">El móvil envía ráfagas de tráfico con ritmo: <b>3 destellos rápidos y una pausa</b>. Busca en el switch el LED que parpadea así: ese es el puerto donde está enchufado tu cable.</p>'+
+    '<div class="blk" id="blk"><div class="blkviz"><i></i><i></i><i></i></div><div style="flex:1;min-width:0"><b id="blkst">Parado</b><div class="small mute" id="blkt"></div></div></div>'+
+    '<div class="seg" id="blkseg" style="margin-bottom:10px"><button data-s="30">30 s</button><button class="on" data-s="60">60 s</button><button data-s="180">3 min</button></div>'+
+    '<button class="btn pri" style="width:100%" id="blkb" onclick="blinkToggle()">Empezar</button>'+
+    '<div class="tip" style="margin-top:10px">El puerto de subida del switch (hacia el router) también parpadeará; el tuyo es el que sigue exactamente el ritmo.</div>'+
+    '<button class="btn" style="width:100%" onclick="closeSheet()">Cerrar</button>');
+  $$("#blkseg button").forEach(b=>b.onclick=()=>$$("#blkseg button").forEach(x=>x.classList.toggle("on",x===b)));
+  blinkPoll();
+}
+async function blinkToggle(){
+  const st=await api("/api/blink").catch(()=>({}));
+  if(st.running){ await api("/api/blink/stop",{}); }
+  else{ const s=+(($$("#blkseg button").find(b=>b.classList.contains("on"))||{}).dataset||{}).s||60;
+    try{ const r=await api("/api/blink/start",{seconds:s}); if(!r.ok) toast(r.error); }catch(e){ toast(e.message); return; } }
+  blinkPoll();
+}
+async function blinkPoll(){
+  clearTimeout(BL.t); if(!$("#blk")) return;
+  let st={}; try{ st=await api("/api/blink"); }catch(e){}
+  $("#blk").classList.toggle("on",!!st.running); $("#blkst").textContent=T(st.running?"Parpadeando":"Parado");
+  $("#blkt").textContent=st.running?(T("quedan")+" "+st.left+" s · "+T("hacia")+" "+(st.target||"")):"";
+  const b=$("#blkb"); b.textContent=T(st.running?"Detener":"Empezar"); b.className="btn "+(st.running?"stop":"pri");
+  if(st.running) BL.t=setTimeout(blinkPoll,1000);
+}
 
 /* ---------------- Tráfico en vivo de un equipo (monitor) ---------------- */
 const TR={on:false,since:0,s:[],timer:null,dev:null,last:null,win:+LS.get("trwin",300)||300,hover:null,t0:0,ev:[],rc:0,map:null};
@@ -1019,7 +1493,7 @@ function trafficOpen(i){
     '<div class="trpanel"><div class="trpt"><b>Estadísticas</b><span class="small mute" id="trwinl"></span></div><table class="trtab" id="trtab"></table></div>'+
     '<div class="trpanel"><div class="trpt"><b>Eventos</b><span class="small mute" id="trevn"></span></div><div class="trevl" id="trevl"></div></div>'+
     '<div id="trnote"></div>'+
-    '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" id="trbtn" onclick="trafficToggle()" style="flex:1">Pausa</button><button class="btn sm" onclick="trafficCSV()" style="flex:1">CSV</button><button class="btn sm" onclick="closeSheet()" style="flex:1">Cerrar</button></div>');
+    '<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" id="trbtn" onclick="trafficToggle()" style="flex:1">Pausa</button><button class="btn sm" onclick="trafficCSV()" style="flex:1">CSV</button><button class="btn sm" onclick="trafficShare()" style="flex:1">'+ICO.share+' Compartir</button><button class="btn sm" onclick="closeSheet()" style="flex:1">Cerrar</button></div>');
   $("#sheet").classList.add("trfull");
   $$("#trwin button").forEach(b=>b.onclick=()=>{ TR.win=+b.dataset.w; LS.set("trwin",TR.win); $$("#trwin button").forEach(x=>x.classList.toggle("on",x===b)); renderTraffic(); });
   ["trmain","trfps","trrtt"].forEach(id=>{ const cv=document.getElementById(id);
@@ -1220,6 +1694,23 @@ function drawTraffic(){
     if(rs){ const y=Ry(rs.p95); g.setLineDash([2,4]); g.strokeStyle="rgba(255,166,0,.6)"; g.beginPath(); g.moveTo(L,y); g.lineTo(Wr-R,y); g.stroke(); g.setLineDash([]); g.fillStyle="rgba(255,166,0,.85)"; g.textAlign="right"; g.fillText("p95 "+fmtN(rs.p95,1),Wr-R-2,y-3); g.textAlign="left"; }
     trTimeLabels(g,Wr,Hr,Br,t0,tt1,rx);
     if(hs){ g.strokeStyle="rgba(232,241,248,.7)"; g.lineWidth=1; g.beginPath(); g.moveTo(rx(hs[1])+.5,Tr); g.lineTo(rx(hs[1])+.5,Hr-Br); g.stroke(); } }
+}
+function trafficShare(){
+  if(!TR.s.length){ toast("Todavía no hay datos"); return; }
+  const s=trWinS(), up=sstat(s.map(x=>x[2])), dn=sstat(s.map(x=>x[3])), fp=sstat(s.map(x=>x[5])), rt=sstat(s.map(x=>x[7]));
+  const cuts=s.filter((x,j)=>x[4]===0&&(j===0||s[j-1][4]!==0)).length, lost=s.reduce((a,x)=>a+(x[6]||0),0), c=TR.dev||{};
+  const L=["*"+T("Tráfico")+"* · "+(c.ip||"")+" "+[c.vendor,c.model||c.name].filter(Boolean).join(" "),
+    T("Ventana")+": "+Math.round((s[s.length-1][1]-s[0][1])/60)+" min · "+trClk(s[0][1])+"–"+trClk(s[s.length-1][1]),
+    "⬆ "+T("Subida")+": "+T("media")+" "+fmtR(up&&up.avg)+" · "+T("pico")+" "+fmtR(up&&up.max),
+    "⬇ "+T("Bajada")+": "+T("media")+" "+fmtR(dn&&dn.avg)+" · "+T("pico")+" "+fmtR(dn&&dn.max)];
+  if(fp) L.push("🎞 FPS: "+T("media")+" "+fmtN(fp.avg)+" · "+T("mín")+" "+fmtN(fp.min,0));
+  if(rt) L.push("⏱ Ping: "+T("media")+" "+fmtN(rt.avg)+" ms · P95 "+fmtN(rt.p95)+" ms");
+  L.push((cuts?"🔴 ":"✅ ")+T("Cortes de vídeo")+": "+cuts+" · "+T("paquetes perdidos")+": "+lost); L.push(nowTxt());
+  const cv=$("#trmain");
+  const go=bl=>shareOut({title:"PulsePing",text:L.join("\n"),blob:bl,name:"trafico_"+(c.ip||"").replace(/\./g,"-")+".png"});
+  if(!cv) return go(null);
+  const oc=document.createElement("canvas"); oc.width=cv.width; oc.height=cv.height; const g=oc.getContext("2d"); g.fillStyle="#071B37"; g.fillRect(0,0,oc.width,oc.height); g.drawImage(cv,0,0);
+  oc.toBlob(go,"image/png");
 }
 function trafficCSV(){
   if(!TR.s.length){ toast("Todavía no hay datos"); return; }
@@ -1768,7 +2259,7 @@ function renderFab(){
 function fabPing(pre){ showTab("scan"); $("#pref").value=pre; $("#from").value=1; $("#to").value=254; LS.set("last",{p:pre,a:1,b:254}); renderPresets(); checkRangeNet(pre); }
 
 /* ---------------- Idioma (ES / EN) ---------------- */
-const I18N_EN = {"+ Guardar el rango actual": "+ Save current range", ". Prueba el barrido profundo o PulsePing en sus redes de fábrica.": ". Try the deep sweep or PulsePing on its factory networks.", "fallos": "fails", "avisos": "warnings", "cámaras ·": "cameras ·", "cámaras/grabadores": "cameras/recorders", "redes típicas ·": "typical networks ·", "equipos responden a ping": "devices answer ping", "100 Mbps (cámaras) usa los pines 1‑2‑3‑6. Gigabit y PoE en modo B necesitan los 8. Si el enlace baja de 1000 a 100, sospecha de los pares azul o marrón.": "100 Mbps (cameras) uses pins 1‑2‑3‑6. Gigabit and mode‑B PoE need all 8. If the link drops from 1000 to 100, suspect the blue or brown pairs.", "cada": "every", "Cada": "Every", "Hikvision antigua": "old Hikvision", "routers / Axis": "routers / Axis", "Hikvision/Dahua fábrica": "Hikvision/Dahua factory", "192.168.1.64  o  rtsp://…": "192.168.1.64  or  rtsp://…", "192.168.1.64 o rtsp://…": "192.168.1.64 or rtsp://…", "ACTIVADA": "ACTIVATED", "Abierto": "Open", "Abrir en VLC": "Open in VLC", "Abrir web": "Open web", "Abrir HTTPS": "Open HTTPS", "Abrir ajustes de red": "Open network settings", "Abriendo ajustes": "Opening settings", "Acceso web": "Web access", "Activa": "Active", "Inactiva": "Inactive", "Adaptador": "Adapter", "Adaptador Ethernet": "Ethernet adapter", "Ajustes Android": "Android settings", "Alta": "Setup", "Alta de cámara": "Camera setup", "Automática (Ethernet)": "Automatic (Ethernet)", "Azul": "Blue", "Blanco‑azul": "White‑blue", "Blanco‑marrón": "White‑brown", "Blanco‑naranja": "White‑orange", "Blanco‑verde": "White‑green", "Marrón": "Brown", "Naranja": "Orange", "Verde": "Green", "Añade una arriba o pulsa": "Add one above or tap", "Añadir IP extra": "Add extra IP", "Barrido profundo": "Deep sweep", "Barrido profundo (root)": "Deep sweep (root)", "Barriendo redes típicas…": "Sweeping typical networks…", "Borrar": "Delete", "Busca si hay una versión nueva. Necesita internet un momento (Wi‑Fi o datos).": "Checks for a new version. Needs internet for a moment (Wi‑Fi or data).", "Buscando canales (hasta 32)…": "Looking for channels (up to 32)…", "Buscando el vídeo…": "Looking for the video…", "Buscando…": "Searching…", "Buscar": "Search", "Buscar actualización": "Check for update", "Buscar marca": "Search brand", "Buscar marca…": "Search brand…", "CCTV típicos": "Typical CCTV", "Calculadora de subred": "Subnet calculator", "Cambia la cámara a": "Change the camera to", "o usa una máscara más amplia.": "or use a wider mask.", "Canales": "Channels", "canales con imagen": "channels with video", "Cargando…": "Loading…", "Caídas enlace": "Link drops", "Caídas de enlace": "Link drops", "caídas de enlace": "link drops", "caídas durante la prueba": "drops during the test", "caídas": "down", "caída": "down", "Cerrar": "Close", "Colores RJ45": "RJ45 colours", "Comprobando enlace…": "Checking link…", "Comprueba de verdad que el stream existe y que la contraseña es correcta. Indica el códec (H.264/H.265).": "Really checks that the stream exists and the password is right. Shows the codec (H.264/H.265).", "Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.": "Check the link (top) and that the phone is on the same switch/VLAN as the cameras.", "Comprueba ping, web, ONVIF, vídeo RTSP y la hora de la cámara.": "Checks ping, web, ONVIF, RTSP video and the camera clock.", "Conexión Ethernet": "Ethernet connection", "Conectando…": "Connecting…", "Continuo": "Continuous", "Contra otro equipo con PulsePing abierto (": "Against another device running PulsePing (", "Contra un servidor": "Against a server", "Contraseña": "Password", "Copiar": "Copy", "Copiar IP": "Copy IP", "Cámara": "Camera", "Cámaras": "Cameras", "Cámaras encontradas": "Cameras found", "Cámaras en otra subred": "Cameras on another subnet", "Cámaras sin activar": "Cameras not activated", "Cámara NO activada": "Camera NOT activated", "Activación": "Activation", "Activada": "Activated", "Códec vídeo": "Video codec", "DEMO · datos simulados": "DEMO · simulated data", "DETENER": "STOP", "Desde": "From", "Hasta": "To", "Desfase": "Offset", "respecto al móvil": "from the phone", "Detenido": "Stopped", "Diagnosticando…": "Diagnosing…", "Duración de cada medida": "Length of each test", "Dúplex": "Duplex", "ESCANEAR PUERTOS": "SCAN PORTS", "Editar": "Edit", "El rango": "The range", "no es de la red del móvil": "is not on the phone's network", "no responderá nadie aunque las cámaras estén bien.": "nothing will answer even if the cameras are fine.", "Enlace": "Link", "Enlace físico": "Physical link", "Entrar": "Join", "Entrar en su red": "Join its network", "Equipo": "Device", "Equipos": "Devices", "equipos": "devices", "Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es": "Device connected (seen over IPv6) that answers no IPv4 search. By its MAC it is", "Errores CRC": "CRC errors", "errores CRC": "CRC errors", "Errores CRC en el cable": "CRC errors on the cable", "errores CRC: el cable corrompe tramas.": "CRC errors: the cable is corrupting frames.", "Está en otra red": "It is on another network", "Pon una IP de su red en el móvil para abrirla y configurarla.": "Give the phone an IP on its network to open and configure it.", "Exportar CSV": "Export CSV", "Fabricante": "Manufacturer", "Fabricante por MAC": "Manufacturer by MAC", "Fábrica": "Factory", "Grabador": "Recorder", "Grabador: todos": "Recorder: all", "Guardado en el informe": "Saved to report", "Hay IP duplicadas.": "There are duplicate IPs.", "Hay una versión nueva de PulsePing · toca para actualizar": "A new PulsePing version is available · tap to update", "Hay una versión nueva:": "New version available:", "Actualizar a": "Update to", "Hora de la cámara": "Camera clock", "INICIAR TEST": "START TEST", "IP / prefijo": "IP / prefix", "IP DE FÁBRICA": "FACTORY IP", "IP DUPLICADA": "DUPLICATE IP", "IP duplicada": "Duplicate IP", "IP duplicadas": "Duplicate IPs", "IP de fábrica": "Factory IP", "IP cámara": "Camera IP", "IP de la cámara": "Camera IP", "IP del otro equipo": "Other device's IP", "IP del móvil": "Phone IP", "IP del servidor iperf3": "iperf3 server IP", "IP móvil/grabador": "Phone/recorder IP", "IP o URL RTSP": "IP or RTSP URL", "IP no válida": "Invalid IP", "IP sugerida:": "Suggested IP:", "IPs de": "IPs of", "IPv4 DESCONOCIDA": "UNKNOWN IPv4", "Informe": "Report", "Interfaz": "Interface", "La URL debe empezar por rtsp://": "The URL must start with rtsp://", "Listo": "Done", "Marca": "Brand", "Mi red:": "My network:", "Mi red": "My network", "Máscara": "Mask", "Ninguna cámara en el visor.": "No cameras in the viewer.", "Ninguna cámara en este filtro.": "No cameras in this filter.", "No se ha encontrado ninguna cámara ni grabador.": "No cameras or recorders found.", "No ha respondido ningún equipo.": "No device answered.", "Nombre": "Name", "Nombre o ubicación": "Name or location", "Nombre · CAM 03": "Name · CAM 03", "Nombre del rango": "Range name", "OK CON AVISOS": "OK WITH WARNINGS", "OK seguidos": "OK in a row", "OK seguidos ·": "OK in a row ·", "fallos seguidos": "fails in a row", "OK total": "Total OK", "fallos total": "Total fails", "OTRA SUBRED": "OTHER SUBNET", "Otra red": "Other net", "Otras redes:": "Other networks:", "Otros…": "Others…", "PROBAR CÁMARA": "TEST CAMERA", "Pantalla completa": "Full screen", "Ping continuo": "Continuous ping", "Ping por:": "Ping via:", "Pon el rango y pulsa": "Set the range and tap", "Pon la IP": "Enter the IP", "Pon la IP de destino": "Enter the target IP", "Pon la IP del equipo": "Enter the device IP", "Pon la IP de la cámara": "Enter the camera IP", "Pon la IP del grabador": "Enter the recorder IP", "Pon la IP o la URL de la cámara": "Enter the camera IP or URL", "Poner IP": "Set IP", "en la tarjeta": "on the network card", "Poner solo esta IP": "Use only this IP", "Poner una IP de su red en el móvil": "Give the phone an IP on its network", "Prefijo": "Prefix", "Prefijo no válido. Ejemplo: 192.168.1.": "Invalid prefix. Example: 192.168.1.", "Primera IP": "First IP", "Última IP": "Last IP", "Probando (≈10 s)…": "Testing (≈10 s)…", "Probar stream": "Test stream", "Probar vídeo RTSP": "Test RTSP video", "Problemas": "Problems", "Profundo": "Deep", "Prueba de cable 60 s": "60 s cable test", "Pruebas": "Tests", "Puerta de enlace (opcional, solo IP fija)": "Gateway (optional, static IP only)", "Puerta enlace": "Gateway", "puerta de enlace": "gateway", "Puerto": "Port", "Puerto RTSP 554": "RTSP port 554", "Puerto de grabador/app": "Recorder/app port", "Puerto web": "Web port", "Puertos": "Ports", "Puesta en marcha": "Commissioning", "Pérdida": "Loss", "pérdida": "loss", "media": "avg", "máx": "max", "Quitar": "Remove", "Quitar todas": "Remove all", "MISMA RED: se ven": "SAME NETWORK: they can see each other", "REDES DISTINTAS: no se ven": "DIFFERENT NETWORKS: they can't see each other", "Rangos típicos": "Typical ranges", "Rango 0–255": "Range 0–255", "Rango guardado": "Range saved", "Red": "Network", "Red (prefijo)": "Network (prefix)", "Red local": "Local network", "Red del móvil": "Phone's network", "Registro de caídas": "Drop log", "Repetir": "Repeat", "Responde": "Answers", "Responde en": "Answers in", "No responde": "No answer", "no responde": "no answer", "SIN ACTIVAR": "NOT ACTIVATED", "Se ha caído": "Went down", "Serie": "Serial", "Sí": "Yes", "T568B (habitual)": "T568B (standard)", "Tamaño": "Size", "Tarjeta de red": "Network card", "Tarjeta de red / IP": "Network card / IP", "Tienes la última versión": "You have the latest version", "Todas": "All", "Técnico": "Technician", "URL RTSP manual": "Manual RTSP URL", "URL RTSP propia": "Custom RTSP URL", "Usuario": "User", "Utilidades": "Utilities", "Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.": "Usual factory defaults. They vary by model and firmware: check the manual. Modern cameras force you to create the password when activating them.", "Velocidad": "Speed", "Ver / PDF": "View / PDF", "Ver cámara": "View camera", "Ver en VLC": "View in VLC", "Ver vídeo": "View video", "Vídeo": "Video", "Visor": "Viewer", "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo.": "9‑view: one image every few seconds. Tap a camera to watch it live.", "Vídeo en directo. Toca una imagen para verla grande.": "Live video. Tap an image to enlarge it.", "Volver a DHCP": "Back to DHCP", "Vídeo RTSP": "RTSP video", "en la pestaña Cámaras.": "in the Cameras tab.", "enviados": "sent", "recibidos ·": "received ·", "ms media": "ms avg", "ms máx": "ms max", "ms último": "ms last", "peor racha ✖": "worst streak ✖", "probando…": "testing…", "sin IPv4": "no IPv4", "sin IP": "no IP", "sin enlace": "no link", "Sin enlace": "No link", "«Añadir IP extra» mantiene la IP actual: así ves dos redes a la vez sin reconfigurar. Antes de usar una IP, comprueba con PulsePing que está libre.": "«Add extra IP» keeps the current IP, so you see two networks at once without reconfiguring. Before using an IP, check with PulsePing that it is free.", "¿Están en la misma red?": "Are they on the same network?", "Última vez online": "Last seen online", "última OK": "last OK", "Configura NTP o sincroniza la hora: las grabaciones tendrán fecha incorrecta y ONVIF puede fallar.": "Set up NTP or sync the clock: recordings will have the wrong date and ONVIF may fail.", "Normal en cámaras IP.": "Normal for IP cameras.", "Actívalas desde el navegador o el grabador.": "Activate them from the browser or the recorder.", "Ajustes → Conexiones → Más ajustes de conexión → Ethernet → IP estática.": "Settings → Connections → More connection settings → Ethernet → Static IP.", "Android no deja que una app cambie la IP. Hazlo en los ajustes:": "Android doesn't let apps change the IP. Do it in settings:", "Aún no hay cámaras probadas.": "No cameras tested yet.", "Con UniFi Protect se adoptan solas.": "UniFi Protect adopts them automatically.", "Cámaras del NVR PoE:": "PoE NVR cameras:", "Herramienta:": "Tool:", "Cámaras genéricas.": "Generic cameras.", "Base Dahua.": "Dahua based.", "Se configura desde la app Ezviz.": "Configured from the Ezviz app.", "sin DHCP usa": "without DHCP uses", "sin DHCP cae en": "without DHCP falls back to", "Usa DHCP;": "Uses DHCP;", "Si hay DHCP toma IP automática.": "Takes an automatic IP if there is DHCP.", "Firmware antiguo:": "Old firmware:", "se crea al activar": "set when activating", "se crea al iniciar": "set when initialising", "se crea al entrar": "set on first login", "antiguas:": "older ones:", "pide cambiarla": "asks you to change it", "Usuario con A mayúscula.": "User with capital A.", "Usuarios: service, user, live.": "Users: service, user, live.", "IP fija 10.x.x.x según la MAC (va en la etiqueta).": "Fixed 10.x.x.x IP based on the MAC (on the label).", "código de seguridad de la etiqueta": "security code on the label", "código de verificación de la etiqueta": "verification code on the label", "Descargando…": "Downloading…", "Desde que abriste esta pantalla · RX err:": "Since you opened this screen · RX err:", "El enlace se ha caído": "The link went down", "veces: conector flojo o cable roto.": "times: loose connector or broken cable.", "El móvil no está rooteado.": "The phone is not rooted.", "Enlace a 10 Mbps: cable degradado o demasiado largo.": "Link at 10 Mbps: damaged or too long cable.", "Escaneando…": "Scanning…", "Falta iperf3 en el móvil. En Termux:": "iperf3 is missing on the phone. In Termux:", "Falta iperf3. En Termux: pkg install iperf3": "iperf3 is missing. In Termux: pkg install iperf3", "Falta la URL": "URL missing", "Formato: 192.168.1.64/24": "Format: 192.168.1.64/24", "Imprimir / Guardar PDF": "Print / Save PDF", "Informe vacío": "Empty report", "La cámara": "The camera", "no está en la red del móvil": "is not on the phone's network", "La gráfica aparece al iniciar el test": "The chart appears when the test starts", "Mbps media": "Mbps avg", "Mbps pico": "Mbps peak", "Mbps reales, imágenes/s y paquetes perdidos de la cámara.": "Real Mbps, frames/s and lost packets from the camera.", "Modelo / serie": "Model / serial", "N serie": "Serial no.", "Nada que exportar": "Nothing to export", "Ninguna IP": "No IP", "Ningún puerto abierto en la lista.": "No open ports in the list.", "No se detecta el adaptador USB‑C a RJ45. Conéctalo y espera unos segundos.": "USB‑C to RJ45 adapter not detected. Plug it in and wait a few seconds.", "No se detecta adaptador USB‑C a RJ45": "No USB‑C to RJ45 adapter detected", "No se ven desde": "Not visible from", "Cambia la IP de la cámara o la del móvil.": "Change the camera's or the phone's IP.", "Perdida %": "Loss %", "Ping a": "Ping to", "Ping ms": "Ping ms", "Poner a 0": "Reset to 0", "Prueba de cable:": "Cable test:", "pings de": "pings of", "bytes en": "bytes in", "Mueve el cable y los conectores mientras tanto.": "Move the cable and connectors meanwhile.", "Pérdidas o latencia alta: cable dañado, empalme, conector mal crimpado, PoE insuficiente o switch saturado.": "Loss or high latency: damaged cable, splice, badly crimped connector, insufficient PoE or overloaded switch.", "Respuesta no válida": "Invalid response", "Router / puerta de enlace": "Router / gateway", "Se quitarán las IPs actuales de": "The current IPs will be removed from", "y se pondrá": "and it will be set to", "Servicios de": "Services of", "Servidor no disponible": "Server unavailable", "Sin adaptador Ethernet": "No Ethernet adapter", "Sin datos": "No data", "Sin ffmpeg: una imagen por segundo. Para vídeo fluido:": "No ffmpeg: one image per second. For smooth video:", "Sin imagen. Revisa usuario, contraseña o la URL.": "No image. Check user, password or URL.", "Sin pérdidas con 1472 bytes": "No loss with 1472 bytes", "Sin respuesta del equipo.": "No answer from the device.", "Sin root, la búsqueda normal ya encuentra las cámaras con SADP, Dahua, XMeye, ONVIF, UPnP o IPv6 activos, que son casi todas. El barrido profundo solo hace falta para equipos que tienen todo eso desactivado.": "Without root, the normal search already finds cameras with SADP, Dahua, XMeye, ONVIF, UPnP or IPv6 enabled, which is almost all of them. The deep sweep is only needed for devices with all of that disabled.", "El barrido profundo necesita el móvil rooteado": "The deep sweep needs a rooted phone", "Subida de": "Upload of", "unas": "about", "cámaras en subflujo a la vez desde fuera.": "cameras on sub‑stream at once from outside.", "limita ver las cámaras desde fuera.": "limits viewing the cameras from outside.", "Tarjeta reiniciada: DHCP": "Card reset: DHCP", "Tarjeta seleccionada:": "Selected card:", "aplicada en": "applied on", "Varios equipos con la misma IP: desconéctalos de uno en uno y cambia la IP.": "Several devices with the same IP: unplug them one by one and change the IP.", "Hay más de un equipo con la IP": "More than one device uses IP", "Ver su red en PulsePing": "See its network in PulsePing", "bajada Mbps": "download Mbps", "subida Mbps": "upload Mbps", "pico bajada": "peak download", "pico subida": "peak upload", "enlace Mbps": "link Mbps", "jitter ms": "jitter ms", "latencia ms": "latency ms", "media ms": "avg ms", "máx ms": "max ms", "paquetes perdidos": "packets lost", "ninguno típico": "none typical", "puertos en": "ports in", "abiertos": "open", "sin probar": "not tested", "con avisos ·": "with warnings ·", "con fallos": "with failures", "sobre un enlace de": "over a link of", "la red rinde al": "the network performs at", "Ninguna respondió a ONVIF/SADP": "None answered ONVIF/SADP", "es la IP por defecto de": "is the default IP of", "El adaptador no tiene IP (no hay DHCP en esta red)": "The adapter has no IP (no DHCP on this network)", "Usuario o contraseña incorrectos (o usuario ONVIF no creado en la cámara)": "Wrong user or password (or ONVIF user not created on the camera)", "Usuario o contraseña incorrectos en el grabador": "Wrong user or password on the recorder", "Revisa usuario/contraseña": "Check user/password", "La cámara rechazó GetProfiles": "The camera rejected GetProfiles", "Errores de trama: cable o conector dañado, interferencias (cable junto a líneas eléctricas) o empalmes.": "Frame errors: damaged cable or connector, interference (cable next to power lines) or splices.", "Caídas de enlace: conector flojo o cable roto.": "Link drops: loose connector or broken cable.", "Wi‑Fi": "Wi‑Fi", "Idioma": "Language", "Puertos abiertos": "Open ports", "Cámaras/grabadores": "Cameras/recorders", "cámaras": "cameras", "Vídeo en directo": "Live video", "ACTIVA": "ACTIVE", "INACTIVA": "INACTIVE", "Ver todo": "See all", "Hikvision sin activar": "Hikvision not activated", "Alta de cámara · ": "Camera setup · ", "TODO CORRECTO": "ALL GOOD", "Revisar": "Check", "STREAM OK": "STREAM OK", "STREAM NO DISPONIBLE": "STREAM NOT AVAILABLE", "CABLE OK": "CABLE OK", "CABLE CON AVISOS": "CABLE WITH WARNINGS", "CABLE CON FALLOS": "CABLE WITH FAULTS", "Respuesta": "Response", "Audio": "Audio", "Sin enlace en": "No link on", "desconocido": "unknown", "Dispositivo": "Device", "Impresora": "Printer", "Hora": "Time", "Mi red ·": "My network ·", "Ping (30 × 1000 B)": "Ping (30 × 1000 B)", "Nombre o ubicación ": "Name or location ", "Obra / cliente": "Site / client", "Contra otro equipo con PulsePing abierto": "Against another device running PulsePing", "Internet": "Internet", "Tienes la última versión (": "You have the latest version (", "Ya tienes la última versión": "You already have the latest version", "Actualizando…": "Updating…", "Reiniciando…": "Restarting…", "Sin conexión a internet": "No internet connection", "durante la prueba": "during the test", "Título": "Title", "Pérdida del": "Loss of", "Registro de caidas": "Drop log", "Sin IP": "No IP", "Subred": "Subnet", "Activar": "Activate", "Gráfica": "Chart", "Bajada": "Download", "Subida": "Upload", "Latencia": "Latency", "Jitter": "Jitter", "imágenes/s": "frames/s", "Modelo": "Model", "Desconocido": "Unknown", "Hoy": "Today", "Descargar e instalar": "Download and install", "equipos de seguridad": "security devices", "No se ha encontrado ningún equipo de seguridad.": "No security devices found.", "Ningún equipo en este filtro.": "No devices in this filter.", "Videoportero": "Intercom", "Alarma": "Alarm", "Perímetro": "Perimeter", "Tipo": "Type", "Control de acceso": "Access control", "Tráfico": "Traffic", "Subida (equipo → red)": "Upload (device → network)", "Bajada (red → equipo)": "Download (network → device)", "Vídeo recibido": "Video received", "Corte": "Drop", "Parar": "Stop", "Reanudar": "Resume", "Comunidad SNMP": "SNMP community", "vídeo Mbps": "video Mbps", "pico Mbps": "peak Mbps", "valle Mbps": "low Mbps", "media Mbps": "avg Mbps", "ping máx": "max ping", "picos": "peaks", "valles": "dips", "s sin vídeo": "s without video", "pings perdidos": "pings lost", "reconexiones": "reconnects", "Buscando contadores SNMP del equipo…": "Looking for the device's SNMP counters…", "El equipo no responde a SNMP. Para ver la": "The device does not answer SNMP. To see the", "subida y bajada total": "total upload and download", "de su puerto, activa SNMP v2c en el equipo (comunidad": "of its port, enable SNMP v2c on the device (community", ") y pulsa Parar y Reanudar.": ") and tap Stop and Resume.", " Mientras tanto se mide el vídeo que la cámara envía al móvil.": " Meanwhile, the video the camera sends to the phone is measured.", "Vídeo: usuario o contraseña incorrectos. Ponlos arriba en Cámaras y vuelve a abrir Tráfico.": "Video: wrong user or password. Enter them at the top of Cameras and reopen Traffic.", "Hay segundos sin vídeo: revisa cable, conectores, PoE o el puerto del switch.": "There are seconds without video: check cable, connectors, PoE or the switch port.", "Se pierden paquetes de vídeo: errores en el enlace o saturación.": "Video packets are being lost: link errors or saturation.", "Picos muy altos sobre la media: típico de VBR con movimiento o I‑frames grandes; si satura, baja el bitrate máximo o usa CBR.": "Peaks far above average: typical of VBR with motion or large I-frames; if it saturates, lower the max bitrate or use CBR.", "La latencia sube por encima de 50 ms: posible congestión en la red.": "Latency goes above 50 ms: possible network congestion.", "Midiendo…": "Measuring…", "Mbps · últimos 2 min": "Mbps · last 2 min", "ping ms · escala": "ping ms · scale", "EN VIVO": "LIVE", "Todo": "All", "Pausa": "Pause", "ESTABLE": "STABLE", "INESTABLE": "UNSTABLE", "CORTES": "DROPOUTS", "MIDIENDO": "MEASURING", "SUBIDA ↑": "UPLOAD ↑", "BAJADA ↓": "DOWNLOAD ↓", "VÍDEO": "VIDEO", "LATENCIA": "LATENCY", "PÉRDIDA": "LOSS", "buscando SNMP…": "looking for SNMP…", "sin SNMP": "no SNMP", "sin acceso": "no access", "no aplica": "n/a", "Ancho de banda": "Bandwidth", "Fotogramas por segundo": "Frames per second", "Latencia y jitter": "Latency and jitter", "Estadísticas": "Statistics", "Eventos": "Events", "eventos": "events", "Diagnóstico": "Diagnosis", "Actual": "Now", "Mín": "Min", "Media": "Avg", "Máx": "Max", "Subida Mb/s": "Upload Mb/s", "Bajada Mb/s": "Download Mb/s", "Vídeo Mb/s": "Video Mb/s", "Jitter ms": "Jitter ms", "último minuto": "last minute", "últimos 5 min": "last 5 min", "últimos 15 min": "last 15 min", "toda la sesión": "whole session", "muestras": "samples", "Sin incidencias": "No incidents", "Sin incidencias todavía.": "No incidents yet.", "Sin incidencias.": "No incidents.", "Corte de vídeo": "Video dropout", "Sin respuesta a ping": "No ping reply", "paquetes de vídeo perdidos": "video packets lost", "Pico de": "Peak of", "la mediana": "the median", "Latencia alta": "High latency", "Reconexión del vídeo": "Video reconnect", "Reintentar": "Retry", "Todavía no hay datos": "No data yet", "de su puerto, activa SNMP v2c en el equipo y escribe aquí la comunidad.": "of its port, enable SNMP v2c on the device and type the community here.", "mín": "min", "paq. vídeo": "video pkts", "ping perdido": "ping lost", "vídeo": "video", "subida": "upload", "bajada": "download", "Red / IP": "Network / IP", "Red del equipo": "Device network", "Leer": "Read", "Leyendo…": "Reading…", "Cambiar IP": "Change IP", "IP fija": "Static IP", "IP nueva": "New IP", "Puerta de enlace": "Gateway", "Aplicar cambio de IP": "Apply IP change", "Aplicando…": "Applying…", "Configuración actual": "Current settings", "Direccionamiento": "Addressing", "Sí (DHCP)": "Yes (DHCP)", "No (IP fija)": "No (static IP)", "Puertos configurados": "Configured ports", "Puertos abiertos ahora": "Ports open now", "— (necesita usuario y contraseña)": "— (needs user and password)", "ninguno de los habituales": "none of the usual ones", "IP cambiada": "IP changed", "Ya responde en la IP nueva.": "Already answering on the new IP.", "Aún no responde: puede tardar unos segundos (o reiniciarse).": "Not answering yet: it may take a few seconds (or reboot).", "La IP nueva está en otra red que el móvil: para comprobarla, pon el móvil en esa red.": "The new IP is on a different network from the phone: to check it, put the phone on that network.", "Volver a buscar": "Search again", "Pon la IP y la máscara": "Enter the IP and mask", "sin activar": "not activated", ": no tiene contraseña todavía. Actívalo primero (SADP / Hik‑Partner Pro / ConfigTool) y después podrás leer y cambiar su red.": ": it has no password yet. Activate it first (SADP / Hik‑Partner Pro / ConfigTool) and then you can read and change its network.", "). Para leer o cambiar su configuración, primero pon el móvil en su red.": "). To read or change its settings, first put the phone on its network.", "Usuario o contraseña incorrectos": "Wrong user or password", "La IP": "The IP", "ya está en uso por otro equipo": "is already used by another device", "El equipo dejará de responder en la IP actual.": "The device will stop answering on its current IP."};
+const I18N_EN = {"+ Guardar el rango actual": "+ Save current range", ". Prueba el barrido profundo o PulsePing en sus redes de fábrica.": ". Try the deep sweep or PulsePing on its factory networks.", "fallos": "fails", "avisos": "warnings", "cámaras ·": "cameras ·", "cámaras/grabadores": "cameras/recorders", "redes típicas ·": "typical networks ·", "equipos responden a ping": "devices answer ping", "100 Mbps (cámaras) usa los pines 1‑2‑3‑6. Gigabit y PoE en modo B necesitan los 8. Si el enlace baja de 1000 a 100, sospecha de los pares azul o marrón.": "100 Mbps (cameras) uses pins 1‑2‑3‑6. Gigabit and mode‑B PoE need all 8. If the link drops from 1000 to 100, suspect the blue or brown pairs.", "cada": "every", "Cada": "Every", "Hikvision antigua": "old Hikvision", "routers / Axis": "routers / Axis", "Hikvision/Dahua fábrica": "Hikvision/Dahua factory", "192.168.1.64  o  rtsp://…": "192.168.1.64  or  rtsp://…", "192.168.1.64 o rtsp://…": "192.168.1.64 or rtsp://…", "ACTIVADA": "ACTIVATED", "Abierto": "Open", "Abrir en VLC": "Open in VLC", "Abrir web": "Open web", "Abrir HTTPS": "Open HTTPS", "Abrir ajustes de red": "Open network settings", "Abriendo ajustes": "Opening settings", "Acceso web": "Web access", "Activa": "Active", "Inactiva": "Inactive", "Adaptador": "Adapter", "Adaptador Ethernet": "Ethernet adapter", "Ajustes Android": "Android settings", "Alta": "Setup", "Alta de cámara": "Camera setup", "Automática (Ethernet)": "Automatic (Ethernet)", "Azul": "Blue", "Blanco‑azul": "White‑blue", "Blanco‑marrón": "White‑brown", "Blanco‑naranja": "White‑orange", "Blanco‑verde": "White‑green", "Marrón": "Brown", "Naranja": "Orange", "Verde": "Green", "Añade una arriba o pulsa": "Add one above or tap", "Añadir IP extra": "Add extra IP", "Barrido profundo": "Deep sweep", "Barrido profundo (root)": "Deep sweep (root)", "Barriendo redes típicas…": "Sweeping typical networks…", "Borrar": "Delete", "Busca si hay una versión nueva. Necesita internet un momento (Wi‑Fi o datos).": "Checks for a new version. Needs internet for a moment (Wi‑Fi or data).", "Buscando canales (hasta 32)…": "Looking for channels (up to 32)…", "Buscando el vídeo…": "Looking for the video…", "Buscando…": "Searching…", "Buscar": "Search", "Buscar actualización": "Check for update", "Buscar marca": "Search brand", "Buscar marca…": "Search brand…", "CCTV típicos": "Typical CCTV", "Calculadora de subred": "Subnet calculator", "Cambia la cámara a": "Change the camera to", "o usa una máscara más amplia.": "or use a wider mask.", "Canales": "Channels", "canales con imagen": "channels with video", "Cargando…": "Loading…", "Caídas enlace": "Link drops", "Caídas de enlace": "Link drops", "caídas de enlace": "link drops", "caídas durante la prueba": "drops during the test", "caídas": "down", "caída": "down", "Cerrar": "Close", "Colores RJ45": "RJ45 colours", "Comprobando enlace…": "Checking link…", "Comprueba de verdad que el stream existe y que la contraseña es correcta. Indica el códec (H.264/H.265).": "Really checks that the stream exists and the password is right. Shows the codec (H.264/H.265).", "Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.": "Check the link (top) and that the phone is on the same switch/VLAN as the cameras.", "Comprueba ping, web, ONVIF, vídeo RTSP y la hora de la cámara.": "Checks ping, web, ONVIF, RTSP video and the camera clock.", "Conexión Ethernet": "Ethernet connection", "Conectando…": "Connecting…", "Continuo": "Continuous", "Contra otro equipo con PulsePing abierto (": "Against another device running PulsePing (", "Contra un servidor": "Against a server", "Contraseña": "Password", "Copiar": "Copy", "Copiar IP": "Copy IP", "Cámara": "Camera", "Cámaras": "Cameras", "Cámaras encontradas": "Cameras found", "Cámaras en otra subred": "Cameras on another subnet", "Cámaras sin activar": "Cameras not activated", "Cámara NO activada": "Camera NOT activated", "Activación": "Activation", "Activada": "Activated", "Códec vídeo": "Video codec", "DEMO · datos simulados": "DEMO · simulated data", "DETENER": "STOP", "Desde": "From", "Hasta": "To", "Desfase": "Offset", "respecto al móvil": "from the phone", "Detenido": "Stopped", "Diagnosticando…": "Diagnosing…", "Duración de cada medida": "Length of each test", "Dúplex": "Duplex", "ESCANEAR PUERTOS": "SCAN PORTS", "Editar": "Edit", "El rango": "The range", "no es de la red del móvil": "is not on the phone's network", "no responderá nadie aunque las cámaras estén bien.": "nothing will answer even if the cameras are fine.", "Enlace": "Link", "Enlace físico": "Physical link", "Entrar": "Join", "Entrar en su red": "Join its network", "Equipo": "Device", "Equipos": "Devices", "equipos": "devices", "Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es": "Device connected (seen over IPv6) that answers no IPv4 search. By its MAC it is", "Errores CRC": "CRC errors", "errores CRC": "CRC errors", "Errores CRC en el cable": "CRC errors on the cable", "errores CRC: el cable corrompe tramas.": "CRC errors: the cable is corrupting frames.", "Está en otra red": "It is on another network", "Pon una IP de su red en el móvil para abrirla y configurarla.": "Give the phone an IP on its network to open and configure it.", "Exportar CSV": "Export CSV", "Fabricante": "Manufacturer", "Fabricante por MAC": "Manufacturer by MAC", "Fábrica": "Factory", "Grabador": "Recorder", "Grabador: todos": "Recorder: all", "Guardado en el informe": "Saved to report", "Hay IP duplicadas.": "There are duplicate IPs.", "Hay una versión nueva de PulsePing · toca para actualizar": "A new PulsePing version is available · tap to update", "Hay una versión nueva:": "New version available:", "Actualizar a": "Update to", "Hora de la cámara": "Camera clock", "INICIAR TEST": "START TEST", "IP / prefijo": "IP / prefix", "IP DE FÁBRICA": "FACTORY IP", "IP DUPLICADA": "DUPLICATE IP", "IP duplicada": "Duplicate IP", "IP duplicadas": "Duplicate IPs", "IP de fábrica": "Factory IP", "IP cámara": "Camera IP", "IP de la cámara": "Camera IP", "IP del otro equipo": "Other device's IP", "IP del móvil": "Phone IP", "IP del servidor iperf3": "iperf3 server IP", "IP móvil/grabador": "Phone/recorder IP", "IP o URL RTSP": "IP or RTSP URL", "IP no válida": "Invalid IP", "IP sugerida:": "Suggested IP:", "IPs de": "IPs of", "IPv4 DESCONOCIDA": "UNKNOWN IPv4", "Informe": "Report", "Interfaz": "Interface", "La URL debe empezar por rtsp://": "The URL must start with rtsp://", "Listo": "Done", "Marca": "Brand", "Mi red:": "My network:", "Mi red": "My network", "Máscara": "Mask", "Ninguna cámara en el visor.": "No cameras in the viewer.", "Ninguna cámara en este filtro.": "No cameras in this filter.", "No se ha encontrado ninguna cámara ni grabador.": "No cameras or recorders found.", "No ha respondido ningún equipo.": "No device answered.", "Nombre": "Name", "Nombre o ubicación": "Name or location", "Nombre · CAM 03": "Name · CAM 03", "Nombre del rango": "Range name", "OK CON AVISOS": "OK WITH WARNINGS", "OK seguidos": "OK in a row", "OK seguidos ·": "OK in a row ·", "fallos seguidos": "fails in a row", "OK total": "Total OK", "fallos total": "Total fails", "OTRA SUBRED": "OTHER SUBNET", "Otra red": "Other net", "Otras redes:": "Other networks:", "Otros…": "Others…", "PROBAR CÁMARA": "TEST CAMERA", "Pantalla completa": "Full screen", "Ping continuo": "Continuous ping", "Ping por:": "Ping via:", "Pon el rango y pulsa": "Set the range and tap", "Pon la IP": "Enter the IP", "Pon la IP de destino": "Enter the target IP", "Pon la IP del equipo": "Enter the device IP", "Pon la IP de la cámara": "Enter the camera IP", "Pon la IP del grabador": "Enter the recorder IP", "Pon la IP o la URL de la cámara": "Enter the camera IP or URL", "Poner IP": "Set IP", "en la tarjeta": "on the network card", "Poner solo esta IP": "Use only this IP", "Poner una IP de su red en el móvil": "Give the phone an IP on its network", "Prefijo": "Prefix", "Prefijo no válido. Ejemplo: 192.168.1.": "Invalid prefix. Example: 192.168.1.", "Primera IP": "First IP", "Última IP": "Last IP", "Probando (≈10 s)…": "Testing (≈10 s)…", "Probar stream": "Test stream", "Probar vídeo RTSP": "Test RTSP video", "Problemas": "Problems", "Profundo": "Deep", "Prueba de cable 60 s": "60 s cable test", "Pruebas": "Tests", "Puerta de enlace (opcional, solo IP fija)": "Gateway (optional, static IP only)", "Puerta enlace": "Gateway", "puerta de enlace": "gateway", "Puerto": "Port", "Puerto RTSP 554": "RTSP port 554", "Puerto de grabador/app": "Recorder/app port", "Puerto web": "Web port", "Puertos": "Ports", "Puesta en marcha": "Commissioning", "Pérdida": "Loss", "pérdida": "loss", "media": "avg", "máx": "max", "Quitar": "Remove", "Quitar todas": "Remove all", "MISMA RED: se ven": "SAME NETWORK: they can see each other", "REDES DISTINTAS: no se ven": "DIFFERENT NETWORKS: they can't see each other", "Rangos típicos": "Typical ranges", "Rango 0–255": "Range 0–255", "Rango guardado": "Range saved", "Red": "Network", "Red (prefijo)": "Network (prefix)", "Red local": "Local network", "Red del móvil": "Phone's network", "Registro de caídas": "Drop log", "Repetir": "Repeat", "Responde": "Answers", "Responde en": "Answers in", "No responde": "No answer", "no responde": "no answer", "SIN ACTIVAR": "NOT ACTIVATED", "Se ha caído": "Went down", "Serie": "Serial", "Sí": "Yes", "T568B (habitual)": "T568B (standard)", "Tamaño": "Size", "Tarjeta de red": "Network card", "Tarjeta de red / IP": "Network card / IP", "Tienes la última versión": "You have the latest version", "Todas": "All", "Técnico": "Technician", "URL RTSP manual": "Manual RTSP URL", "URL RTSP propia": "Custom RTSP URL", "Usuario": "User", "Utilidades": "Utilities", "Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.": "Usual factory defaults. They vary by model and firmware: check the manual. Modern cameras force you to create the password when activating them.", "Velocidad": "Speed", "Ver / PDF": "View / PDF", "Ver cámara": "View camera", "Ver en VLC": "View in VLC", "Ver vídeo": "View video", "Vídeo": "Video", "Visor": "Viewer", "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo.": "9‑view: one image every few seconds. Tap a camera to watch it live.", "Vídeo en directo. Toca una imagen para verla grande.": "Live video. Tap an image to enlarge it.", "Volver a DHCP": "Back to DHCP", "Vídeo RTSP": "RTSP video", "en la pestaña Cámaras.": "in the Cameras tab.", "enviados": "sent", "recibidos ·": "received ·", "ms media": "ms avg", "ms máx": "ms max", "ms último": "ms last", "peor racha ✖": "worst streak ✖", "probando…": "testing…", "sin IPv4": "no IPv4", "sin IP": "no IP", "sin enlace": "no link", "Sin enlace": "No link", "«Añadir IP extra» mantiene la IP actual: así ves dos redes a la vez sin reconfigurar. Antes de usar una IP, comprueba con PulsePing que está libre.": "«Add extra IP» keeps the current IP, so you see two networks at once without reconfiguring. Before using an IP, check with PulsePing that it is free.", "¿Están en la misma red?": "Are they on the same network?", "Última vez online": "Last seen online", "última OK": "last OK", "Configura NTP o sincroniza la hora: las grabaciones tendrán fecha incorrecta y ONVIF puede fallar.": "Set up NTP or sync the clock: recordings will have the wrong date and ONVIF may fail.", "Normal en cámaras IP.": "Normal for IP cameras.", "Actívalas desde el navegador o el grabador.": "Activate them from the browser or the recorder.", "Ajustes → Conexiones → Más ajustes de conexión → Ethernet → IP estática.": "Settings → Connections → More connection settings → Ethernet → Static IP.", "Android no deja que una app cambie la IP. Hazlo en los ajustes:": "Android doesn't let apps change the IP. Do it in settings:", "Aún no hay cámaras probadas.": "No cameras tested yet.", "Con UniFi Protect se adoptan solas.": "UniFi Protect adopts them automatically.", "Cámaras del NVR PoE:": "PoE NVR cameras:", "Herramienta:": "Tool:", "Cámaras genéricas.": "Generic cameras.", "Base Dahua.": "Dahua based.", "Se configura desde la app Ezviz.": "Configured from the Ezviz app.", "sin DHCP usa": "without DHCP uses", "sin DHCP cae en": "without DHCP falls back to", "Usa DHCP;": "Uses DHCP;", "Si hay DHCP toma IP automática.": "Takes an automatic IP if there is DHCP.", "Firmware antiguo:": "Old firmware:", "se crea al activar": "set when activating", "se crea al iniciar": "set when initialising", "se crea al entrar": "set on first login", "antiguas:": "older ones:", "pide cambiarla": "asks you to change it", "Usuario con A mayúscula.": "User with capital A.", "Usuarios: service, user, live.": "Users: service, user, live.", "IP fija 10.x.x.x según la MAC (va en la etiqueta).": "Fixed 10.x.x.x IP based on the MAC (on the label).", "código de seguridad de la etiqueta": "security code on the label", "código de verificación de la etiqueta": "verification code on the label", "Descargando…": "Downloading…", "Desde que abriste esta pantalla · RX err:": "Since you opened this screen · RX err:", "El enlace se ha caído": "The link went down", "veces: conector flojo o cable roto.": "times: loose connector or broken cable.", "El móvil no está rooteado.": "The phone is not rooted.", "Enlace a 10 Mbps: cable degradado o demasiado largo.": "Link at 10 Mbps: damaged or too long cable.", "Escaneando…": "Scanning…", "Falta iperf3 en el móvil. En Termux:": "iperf3 is missing on the phone. In Termux:", "Falta iperf3. En Termux: pkg install iperf3": "iperf3 is missing. In Termux: pkg install iperf3", "Falta la URL": "URL missing", "Formato: 192.168.1.64/24": "Format: 192.168.1.64/24", "Imprimir / Guardar PDF": "Print / Save PDF", "Informe vacío": "Empty report", "La cámara": "The camera", "no está en la red del móvil": "is not on the phone's network", "La gráfica aparece al iniciar el test": "The chart appears when the test starts", "Mbps media": "Mbps avg", "Mbps pico": "Mbps peak", "Mbps reales, imágenes/s y paquetes perdidos de la cámara.": "Real Mbps, frames/s and lost packets from the camera.", "Modelo / serie": "Model / serial", "N serie": "Serial no.", "Nada que exportar": "Nothing to export", "Ninguna IP": "No IP", "Ningún puerto abierto en la lista.": "No open ports in the list.", "No se detecta el adaptador USB‑C a RJ45. Conéctalo y espera unos segundos.": "USB‑C to RJ45 adapter not detected. Plug it in and wait a few seconds.", "No se detecta adaptador USB‑C a RJ45": "No USB‑C to RJ45 adapter detected", "No se ven desde": "Not visible from", "Cambia la IP de la cámara o la del móvil.": "Change the camera's or the phone's IP.", "Perdida %": "Loss %", "Ping a": "Ping to", "Ping ms": "Ping ms", "Poner a 0": "Reset to 0", "Prueba de cable:": "Cable test:", "pings de": "pings of", "bytes en": "bytes in", "Mueve el cable y los conectores mientras tanto.": "Move the cable and connectors meanwhile.", "Pérdidas o latencia alta: cable dañado, empalme, conector mal crimpado, PoE insuficiente o switch saturado.": "Loss or high latency: damaged cable, splice, badly crimped connector, insufficient PoE or overloaded switch.", "Respuesta no válida": "Invalid response", "Router / puerta de enlace": "Router / gateway", "Se quitarán las IPs actuales de": "The current IPs will be removed from", "y se pondrá": "and it will be set to", "Servicios de": "Services of", "Servidor no disponible": "Server unavailable", "Sin adaptador Ethernet": "No Ethernet adapter", "Sin datos": "No data", "Sin ffmpeg: una imagen por segundo. Para vídeo fluido:": "No ffmpeg: one image per second. For smooth video:", "Sin imagen. Revisa usuario, contraseña o la URL.": "No image. Check user, password or URL.", "Sin pérdidas con 1472 bytes": "No loss with 1472 bytes", "Sin respuesta del equipo.": "No answer from the device.", "Sin root, la búsqueda normal ya encuentra las cámaras con SADP, Dahua, XMeye, ONVIF, UPnP o IPv6 activos, que son casi todas. El barrido profundo solo hace falta para equipos que tienen todo eso desactivado.": "Without root, the normal search already finds cameras with SADP, Dahua, XMeye, ONVIF, UPnP or IPv6 enabled, which is almost all of them. The deep sweep is only needed for devices with all of that disabled.", "El barrido profundo necesita el móvil rooteado": "The deep sweep needs a rooted phone", "Subida de": "Upload of", "unas": "about", "cámaras en subflujo a la vez desde fuera.": "cameras on sub‑stream at once from outside.", "limita ver las cámaras desde fuera.": "limits viewing the cameras from outside.", "Tarjeta reiniciada: DHCP": "Card reset: DHCP", "Tarjeta seleccionada:": "Selected card:", "aplicada en": "applied on", "Varios equipos con la misma IP: desconéctalos de uno en uno y cambia la IP.": "Several devices with the same IP: unplug them one by one and change the IP.", "Hay más de un equipo con la IP": "More than one device uses IP", "Ver su red en PulsePing": "See its network in PulsePing", "bajada Mbps": "download Mbps", "subida Mbps": "upload Mbps", "pico bajada": "peak download", "pico subida": "peak upload", "enlace Mbps": "link Mbps", "jitter ms": "jitter ms", "latencia ms": "latency ms", "media ms": "avg ms", "máx ms": "max ms", "paquetes perdidos": "lost packets", "ninguno típico": "none typical", "puertos en": "ports in", "abiertos": "open", "sin probar": "not tested", "con avisos ·": "with warnings ·", "con fallos": "with failures", "sobre un enlace de": "over a link of", "la red rinde al": "the network performs at", "Ninguna respondió a ONVIF/SADP": "None answered ONVIF/SADP", "es la IP por defecto de": "is the default IP of", "El adaptador no tiene IP (no hay DHCP en esta red)": "The adapter has no IP (no DHCP on this network)", "Usuario o contraseña incorrectos (o usuario ONVIF no creado en la cámara)": "Wrong user or password (or ONVIF user not created on the camera)", "Usuario o contraseña incorrectos en el grabador": "Wrong user or password on the recorder", "Revisa usuario/contraseña": "Check user/password", "La cámara rechazó GetProfiles": "The camera rejected GetProfiles", "Errores de trama: cable o conector dañado, interferencias (cable junto a líneas eléctricas) o empalmes.": "Frame errors: damaged cable or connector, interference (cable next to power lines) or splices.", "Caídas de enlace: conector flojo o cable roto.": "Link drops: loose connector or broken cable.", "Wi‑Fi": "Wi‑Fi", "Idioma": "Language", "Puertos abiertos": "Open ports", "Cámaras/grabadores": "Cameras/recorders", "cámaras": "cameras", "Vídeo en directo": "Live video", "ACTIVA": "ACTIVE", "INACTIVA": "INACTIVE", "Ver todo": "See all", "Hikvision sin activar": "Hikvision not activated", "Alta de cámara · ": "Camera setup · ", "TODO CORRECTO": "ALL GOOD", "Revisar": "Check", "STREAM OK": "STREAM OK", "STREAM NO DISPONIBLE": "STREAM NOT AVAILABLE", "CABLE OK": "CABLE OK", "CABLE CON AVISOS": "CABLE WITH WARNINGS", "CABLE CON FALLOS": "CABLE WITH FAULTS", "Respuesta": "Response", "Audio": "Audio", "Sin enlace en": "No link on", "desconocido": "unknown", "Dispositivo": "Device", "Impresora": "Printer", "Hora": "Time", "Mi red ·": "My network ·", "Ping (30 × 1000 B)": "Ping (30 × 1000 B)", "Nombre o ubicación ": "Name or location ", "Obra / cliente": "Site / client", "Contra otro equipo con PulsePing abierto": "Against another device running PulsePing", "Internet": "Internet", "Tienes la última versión (": "You have the latest version (", "Ya tienes la última versión": "You already have the latest version", "Actualizando…": "Updating…", "Reiniciando…": "Restarting…", "Sin conexión a internet": "No internet connection", "durante la prueba": "during the test", "Título": "Title", "Pérdida del": "Loss of", "Registro de caidas": "Drop log", "Sin IP": "No IP", "Subred": "Subnet", "Activar": "Activate", "Gráfica": "Chart", "Bajada": "Download", "Subida": "Upload", "Latencia": "Latency", "Jitter": "Jitter", "imágenes/s": "frames/s", "Modelo": "Model", "Desconocido": "Unknown", "Hoy": "Today", "Descargar e instalar": "Download and install", "equipos de seguridad": "security devices", "No se ha encontrado ningún equipo de seguridad.": "No security devices found.", "Ningún equipo en este filtro.": "No devices in this filter.", "Videoportero": "Intercom", "Alarma": "Alarm", "Perímetro": "Perimeter", "Tipo": "Type", "Control de acceso": "Access control", "Tráfico": "Traffic", "Subida (equipo → red)": "Upload (device → network)", "Bajada (red → equipo)": "Download (network → device)", "Vídeo recibido": "Video received", "Corte": "Drop", "Parar": "Stop", "Reanudar": "Resume", "Comunidad SNMP": "SNMP community", "vídeo Mbps": "video Mbps", "pico Mbps": "peak Mbps", "valle Mbps": "low Mbps", "media Mbps": "avg Mbps", "ping máx": "max ping", "picos": "peaks", "valles": "dips", "s sin vídeo": "s without video", "pings perdidos": "pings lost", "reconexiones": "reconnects", "Buscando contadores SNMP del equipo…": "Looking for the device's SNMP counters…", "El equipo no responde a SNMP. Para ver la": "The device does not answer SNMP. To see the", "subida y bajada total": "total upload and download", "de su puerto, activa SNMP v2c en el equipo (comunidad": "of its port, enable SNMP v2c on the device (community", ") y pulsa Parar y Reanudar.": ") and tap Stop and Resume.", " Mientras tanto se mide el vídeo que la cámara envía al móvil.": " Meanwhile, the video the camera sends to the phone is measured.", "Vídeo: usuario o contraseña incorrectos. Ponlos arriba en Cámaras y vuelve a abrir Tráfico.": "Video: wrong user or password. Enter them at the top of Cameras and reopen Traffic.", "Hay segundos sin vídeo: revisa cable, conectores, PoE o el puerto del switch.": "There are seconds without video: check cable, connectors, PoE or the switch port.", "Se pierden paquetes de vídeo: errores en el enlace o saturación.": "Video packets are being lost: link errors or saturation.", "Picos muy altos sobre la media: típico de VBR con movimiento o I‑frames grandes; si satura, baja el bitrate máximo o usa CBR.": "Peaks far above average: typical of VBR with motion or large I-frames; if it saturates, lower the max bitrate or use CBR.", "La latencia sube por encima de 50 ms: posible congestión en la red.": "Latency goes above 50 ms: possible network congestion.", "Midiendo…": "Measuring…", "Mbps · últimos 2 min": "Mbps · last 2 min", "ping ms · escala": "ping ms · scale", "EN VIVO": "LIVE", "Todo": "All", "Pausa": "Pause", "ESTABLE": "STABLE", "INESTABLE": "UNSTABLE", "CORTES": "DROPOUTS", "MIDIENDO": "MEASURING", "SUBIDA ↑": "UPLOAD ↑", "BAJADA ↓": "DOWNLOAD ↓", "VÍDEO": "VIDEO", "LATENCIA": "LATENCY", "PÉRDIDA": "LOSS", "buscando SNMP…": "looking for SNMP…", "sin SNMP": "no SNMP", "sin acceso": "no access", "no aplica": "n/a", "Ancho de banda": "Bandwidth", "Fotogramas por segundo": "Frames per second", "Latencia y jitter": "Latency and jitter", "Estadísticas": "Statistics", "Eventos": "Events", "eventos": "events", "Diagnóstico": "Diagnosis", "Actual": "Now", "Mín": "Min", "Media": "Avg", "Máx": "Max", "Subida Mb/s": "Upload Mb/s", "Bajada Mb/s": "Download Mb/s", "Vídeo Mb/s": "Video Mb/s", "Jitter ms": "Jitter ms", "último minuto": "last minute", "últimos 5 min": "last 5 min", "últimos 15 min": "last 15 min", "toda la sesión": "whole session", "muestras": "samples", "Sin incidencias": "No incidents", "Sin incidencias todavía.": "No incidents yet.", "Sin incidencias.": "No incidents.", "Corte de vídeo": "Video dropout", "Sin respuesta a ping": "No ping reply", "paquetes de vídeo perdidos": "video packets lost", "Pico de": "Peak of", "la mediana": "the median", "Latencia alta": "High latency", "Reconexión del vídeo": "Video reconnect", "Reintentar": "Retry", "Todavía no hay datos": "No data yet", "de su puerto, activa SNMP v2c en el equipo y escribe aquí la comunidad.": "of its port, enable SNMP v2c on the device and type the community here.", "mín": "min", "paq. vídeo": "video pkts", "ping perdido": "ping lost", "vídeo": "video", "subida": "upload", "bajada": "download", "Red / IP": "Net / IP", "Red del equipo": "Device network", "Leer": "Read", "Leyendo…": "Reading…", "Cambiar IP": "Change IP", "IP fija": "Static IP", "IP nueva": "New IP", "Puerta de enlace": "Gateway", "Aplicar cambio de IP": "Apply IP change", "Aplicando…": "Applying…", "Configuración actual": "Current settings", "Direccionamiento": "Addressing", "Sí (DHCP)": "Yes (DHCP)", "No (IP fija)": "No (static IP)", "Puertos configurados": "Configured ports", "Puertos abiertos ahora": "Ports open now", "— (necesita usuario y contraseña)": "— (needs user and password)", "ninguno de los habituales": "none of the usual ones", "IP cambiada": "IP changed", "Ya responde en la IP nueva.": "Already answering on the new IP.", "Aún no responde: puede tardar unos segundos (o reiniciarse).": "Not answering yet: it may take a few seconds (or reboot).", "La IP nueva está en otra red que el móvil: para comprobarla, pon el móvil en esa red.": "The new IP is on a different network from the phone: to check it, put the phone on that network.", "Volver a buscar": "Search again", "Pon la IP y la máscara": "Enter the IP and mask", "sin activar": "not activated", ": no tiene contraseña todavía. Actívalo primero (SADP / Hik‑Partner Pro / ConfigTool) y después podrás leer y cambiar su red.": ": it has no password yet. Activate it first (SADP / Hik‑Partner Pro / ConfigTool) and then you can read and change its network.", "). Para leer o cambiar su configuración, primero pon el móvil en su red.": "). To read or change its settings, first put the phone on its network.", "Usuario o contraseña incorrectos": "Wrong user or password", "La IP": "The IP", "ya está en uso por otro equipo": "is already used by another device", "El equipo dejará de responder en la IP actual.": "The device will stop answering on its current IP.", "Aviso por voz": "Voice alert", "Voz activada": "Voice on", "nuevos": "new", "nuevo": "new", "Compartir": "Share", "Identificar": "Identify", "Estado NVR": "NVR health", "Localizar mi puerto en el switch": "Find my switch port", "Hace parpadear con un ritmo reconocible el LED del puerto donde está enchufado el móvil.": "Blinks the LED of the switch port your phone is plugged into with a recognisable rhythm.", "Hacer parpadear el puerto": "Blink the port", "Localizar puerto": "Find port", "Localizar mi puerto": "Find my port", "El móvil envía ráfagas de tráfico con ritmo:": "The phone sends rhythmic traffic bursts:", "3 destellos rápidos y una pausa": "3 quick flashes and a pause", ". Busca en el switch el LED que parpadea así: ese es el puerto donde está enchufado tu cable.": ". Look for the switch LED blinking like that: that is the port your cable is in.", "Parado": "Stopped", "Parpadeando": "Blinking", "Empezar": "Start", "Detener": "Stop", "quedan": "left", "hacia": "to", "El puerto de subida del switch (hacia el router) también parpadeará; el tuyo es el que sigue exactamente el ritmo.": "The switch uplink port (towards the router) will blink too; yours is the one following the rhythm exactly.", "NUEVO": "NEW", "NUEVO EN ESTA RED": "NEW ON THIS NETWORK", "Conectar": "Connect", "Compartir foto": "Share photo", "Cámara fija": "Fixed camera", "sin motor": "no motor", "Foco": "Focus", "Identificar cámara": "Identify camera", "Alterna día/noche unos segundos: se oye el clic del filtro IR y los LEDs infrarrojos se encienden y apagan": "Toggles day/night for a few seconds: you hear the IR filter click and the infrared LEDs switch on and off", "; además gira a un lado y a otro": "; it also pans from side to side", ". Después vuelve a como estaba.": ". Then it goes back to how it was.", "Esta cámara no permite cambiar día/noche ni moverse a distancia.": "This camera does not allow remote day/night switching or movement.", "Identificando…": "Identifying…", "Hecho. La cámara ha vuelto a su modo de día/noche anterior.": "Done. The camera is back to its previous day/night mode.", "Mira las cámaras: la que parpadea su infrarrojo": "Look at the cameras: the one whose infrared blinks", " y gira": " and pans", " es esta.": " is this one.", "SIN IMAGEN": "NO IMAGE", "Sin imagen": "No image", "Nitidez": "Sharpness", "mejor": "best", "Todavía no hay imagen": "No image yet", "Arriba": "Up", "Abajo": "Down", "Izquierda": "Left", "Derecha": "Right", "Arriba izquierda": "Up left", "Arriba derecha": "Up right", "Abajo izquierda": "Down left", "Abajo derecha": "Down right", "Acercar": "Zoom in", "Alejar": "Zoom out", "Foco lejos": "Focus far", "Foco cerca": "Focus near", "La cámara no acepta movimiento (¿no es motorizada o falta permiso PTZ?)": "The camera does not accept movement (not motorised, or the user lacks PTZ permission?)", "La cámara no permite mover el foco a distancia": "The camera does not allow remote focus", "No se pudo ir al preset": "Could not go to the preset", "Esta cámara no permite cambiar día/noche ni moverse a distancia": "This camera does not allow remote day/night switching or movement", "Abre primero el control del equipo": "Open the device control first", "La cámara no da instantánea": "The camera gives no snapshot", "ONVIF: usuario o contraseña incorrectos (o usuario ONVIF no creado)": "ONVIF: wrong user or password (or ONVIF user not created)", "ISAPI: usuario o contraseña incorrectos": "ISAPI: wrong user or password", "CGI Dahua: usuario o contraseña incorrectos": "Dahua CGI: wrong user or password", "Estado del grabador": "Recorder health", "Leyendo discos, canales y grabaciones…": "Reading disks, channels and recordings…", "días": "days", "día": "day", "Grabación estimada": "Estimated recording", "No hay datos suficientes para calcularlo": "Not enough data to work it out", "discos OK": "disks OK", "canales online": "channels online", "canales": "channels", "grabando": "recording", "memoria": "memory", "encendido": "uptime", "Todo correcto: discos sanos y canales grabando.": "All good: disks healthy and channels recording.", "Discos": "Disks", "Sin discos": "No disks", "días encendido": "power-on days", "graba": "recording", "no graba": "not recording", "sin conexión": "offline", "Grabación más antigua": "Oldest recording", "Lee primero el grabador": "Read the recorder first", "disco lleno: sobrescribe, guarda lo grabado en los últimos": "disk full: overwriting, keeps what was recorded in the last", "según lo grabado": "based on what was recorded", "según el bitrate configurado": "based on the configured bitrate", "Mbps en total, grabación continua": "Mbps in total, continuous recording", "canal(es) sin conexión": "channel(s) offline", "canal(es) conectados que no graban": "connected channel(s) not recording", "No hay discos instalados o no se pueden leer": "No disks installed or they cannot be read", "No se pudo leer el grabador": "Could not read the recorder", "Te avisaré con un pitido y la IP cuando un equipo vuelva online": "I will beep and say the IP when a device comes back online", "Referencia guardada": "Reference saved", "equipos conocidos en": "known devices in", "Equipo nuevo": "New device", "MAC cambiada en": "MAC changed on", "Equipos nuevos": "New devices", "equipos en la referencia de esta red": "devices in this network's reference", "antes": "before", "Ningún equipo nuevo.": "No new devices.", "La primera vez que se mira una red, lo que hay se guarda como referencia. A partir de ahí, lo que aparece es «nuevo» hasta que lo marques como conocido.": "The first time a network is checked, whatever is there is saved as the reference. From then on, anything that appears is “new” until you mark it as known.", "Marcar como conocidos": "Mark as known", "Reiniciar referencia": "Reset reference", "Marcados como conocidos": "Marked as known", "Referencia borrada": "Reference cleared", "¿Borrar la referencia de": "Clear the reference for", "Lo que esté conectado en la próxima búsqueda pasará a ser la nueva referencia.": "Whatever is connected at the next search becomes the new reference.", "Pulsa PULSE primero": "Press PULSE first", "Nuevos": "New", "Caídas": "Drops", "Estado": "State", "Sin activar": "Not activated", "Ventana": "Window", "pico": "peak", "Cortes de vídeo": "Video cuts", "Sin red: conecta el cable": "No network: plug in the cable", "Nuevo": "New", "MAC CAMBIADA": "MAC CHANGED", "El grabador no responde por web en": "The recorder does not answer on the web at", ": revisa la IP, el puerto web y que esté en tu red": ": check the IP, the web port and that it is on your network"};
 let LANG = LS.get("lang", (navigator.language||"es").toLowerCase().startsWith("es") ? "es" : "en");
 const TRC = new Map(); let TRX = null;
 function trT(t){
@@ -1795,6 +2286,7 @@ function trNode(n){
     for(const c of n.childNodes) trNode(c);
   }
 }
+document.addEventListener("DOMContentLoaded",()=>{ fillIcons(); VO.on=false; voiceUI(); updNewUI(); });
 function setLang(){ LS.set("lang", LANG==="en"?"es":"en"); location.reload(); }
 function initLang(){
   document.documentElement.lang=LANG; $("#langbtn").textContent = LANG==="en" ? "ES" : "EN";
@@ -1824,7 +2316,8 @@ const Mock = (()=>{
   const devs={1:{v:"TP-Link",n:"Router"},64:{v:"Hikvision",n:"DS-2CD2143G2-I"},65:{v:"Hikvision",n:"DS-2CD2143G2-I"},66:{v:"Hikvision",n:"DS-2CD2387G2-LU"},
     67:{v:"Hikvision",n:"DS-2DE4425IW"},68:{v:"Hikvision",n:"DS-2CD2143G2-I"},70:{v:"Hikvision",n:"DS-2CD1043G0-I",flap:true},108:{v:"Dahua",n:"IPC-HFW2431S"},
     109:{v:"Dahua",n:"IPC-HDW2431T"},150:{v:"Uniview",n:"IPC2124LB"},200:{v:"Hikvision",n:"DS-7616NI-K2/16P"},250:{v:"",n:""}};
-  let scan=null, t0=Date.now()/1000, ping=null, trf=null, mockSel=null, mockAddrs=["192.168.1.250/24"];
+  const MMAC={64:"28:57:BE:41:C3:C3",66:"28:57:BE:42:C6:C6",67:"28:57:BE:43:C9:C9",108:"3C:EF:8C:6C:44:2C",150:"24:0F:9B:11:22:33",200:"28:57:BE:C8:58:58"};
+  let scan=null, t0=Date.now()/1000, ping=null, trf=null, blink=null, mockSel=null, mockAddrs=["192.168.1.250/24"];
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   function hosts(){ const o=[]; for(let i=scan.a;i<=scan.b;i++) o.push(i); return o; }
   function tick(){
@@ -1834,7 +2327,7 @@ const Mock = (()=>{
       if(d&&d.flap) up = (scan.cycle%7)<5;
       h.sent++; const was=h.up; h.ok_row=h.ok_row||0; h.fails_row=h.fails_row||0; h.max_fail_row=h.max_fail_row||0;
       if(up){ const r=+(n===1?0.6:(Math.random()*2.5+0.4)).toFixed(2); h.recv++; h.rtt=r; h.sum=(h.sum||0)+r; h.min=h.min==null?r:Math.min(h.min,r); h.max=h.max==null?r:Math.max(h.max,r); h.up=true; h.last_up=now; h.ok_row++; h.fails_row=0;
-        h.mac=h.mac||((d.v==="Hikvision"?"28:57:BE":d.v==="Dahua"?"3C:EF:8C":d.v==="Uniview"?"48:EA:63":"50:C7:BF")+":"+[n,n*3,n*7].map(x=>(x%256).toString(16).padStart(2,"0").toUpperCase()).join(":"));
+        h.mac=h.mac||MMAC[n]||((d.v==="Hikvision"?"28:57:BE":d.v==="Dahua"?"3C:EF:8C":d.v==="Uniview"?"48:EA:63":"50:C7:BF")+":"+[n,n*3,n*7].map(x=>(x%256).toString(16).padStart(2,"0").toUpperCase()).join(":"));
         h.vendor=d.v; h.name=d.n; h.ports=h.ports||(n===1?[80,443]:d.v==="Dahua"?[80,554,37777]:[80,443,554,8000]); }
       else { h.rtt=null; h.up=false; if(was) h.last_down=now; h.ok_row=0; h.fails_row++; if(h.recv) h.max_fail_row=Math.max(h.max_fail_row,h.fails_row); }
       if(was!=null && was!==h.up){ h.changes++; scan.events.push({t:now,ip:h.ip,ev:h.up?"up":"down",name:h.name||""}); }
@@ -1855,6 +2348,7 @@ const Mock = (()=>{
       {ip:"192.168.1.64",source:["ONVIF","SADP"],vendor:"Hikvision",model:"DS-2CD2143G2-I",mac:"28:57:BE:40:C0:C0",serial:"DS-2CD2143G2-I20231107AAWRJ12345678",fw:"V5.7.15 build 230525",activated:true,http_port:"80",same_subnet:true,factory_ip:"Hikvision",dup_ip:true,mask:"255.255.255.0",gateway:"192.168.1.1"},
       {ip:"192.168.1.64",source:["SADP"],vendor:"Hikvision",model:"DS-2CD2143G2-I",mac:"28:57:BE:41:C3:C3",serial:"DS-2CD2143G2-I20231107AAWRJ87654321",fw:"V5.7.15 build 230525",activated:false,http_port:"80",same_subnet:true,factory_ip:"Hikvision",dup_ip:true},
       {ip:"192.168.1.66",source:["ONVIF","SADP"],vendor:"Hikvision",model:"DS-2CD2387G2-LU",mac:"28:57:BE:42:C6:C6",activated:true,same_subnet:true,http_port:"80"},
+      {ip:"192.168.1.67",source:["ONVIF","SADP"],vendor:"Hikvision",model:"DS-2DE4425IW-DE",mac:"28:57:BE:43:C9:C9",activated:true,same_subnet:true,http_port:"80",fw:"V5.6.12 build 220318"},
       {ip:"192.168.1.108",source:["ONVIF"],vendor:"Dahua",model:"IPC-HFW2431S-S-S2",name:"IPC",same_subnet:true,factory_ip:"Dahua",mac:"3C:EF:8C:6C:44:2C"},
       {ip:"192.168.0.64",source:["SADP"],vendor:"Hikvision",model:"DS-2CD1043G0-I",mac:"C0:56:E3:11:22:33",activated:true,same_subnet:false,mask:"255.255.255.0",gateway:"192.168.0.1"},
       {ip:"192.168.1.200",source:["ONVIF","SADP","IPv6"],vendor:"Hikvision",model:"DS-7616NI-K2/16P",mac:"28:57:BE:C8:58:58",activated:true,same_subnet:true,channels:"16",http_port:"80"},
@@ -1900,6 +2394,23 @@ const Mock = (()=>{
         ports:hik?{"HTTP":80,"HTTPS":443,"SDK (servidor)":8000,"RTSP":554}:{"HTTP":80,"TCP (SmartPSS)":37777,"UDP":37778,"RTSP":554},
         open_ports:hik?[{port:80,service:"HTTP (web)"},{port:443,service:"HTTPS (web)"},{port:554,service:"RTSP (vídeo)"},{port:8000,service:"Hikvision SDK"}]:[{port:80,service:"HTTP (web)"},{port:554,service:"RTSP (vídeo)"},{port:37777,service:"Dahua TCP (SmartPSS)"}]}; },
     "/api/setip":async b=>{ await sleep(1500); if(!b.user) return {ok:false,error:"Falta el usuario del equipo"}; return {ok:true,method:"ISAPI (Hikvision)",new_ip:b.new_ip,mask:b.mask,gateway:b.gateway,reachable:b.new_ip.startsWith("192.168.1.")}; },
+
+    "/api/dev/open":async b=>{ await sleep(900); const n=+b.ip.split(".")[3], d=devs[n]||{}, hik=/Hik/.test(d.v||""), dah=/Dahua/.test(d.v||"");
+      if(b.pass==="mal") return {ok:true,usable:false,onvif:false,ptz:false,zoom:false,focus:false,ircut:false,presets:[],snap:false,method:"—",errors:["ONVIF: usuario o contraseña incorrectos (o usuario ONVIF no creado)"]};
+      const ptz=n===67, vf=ptz||n===66||n===108;
+      return {ok:true,usable:true,onvif:true,ptz,zoom:vf,focus:vf,ircut:true,snap:true,errors:[],method:"ONVIF",
+        presets:ptz?[{token:"1",name:"Puerta principal"},{token:"2",name:"Parking"},{token:"3",name:"Muelle de carga"},{token:"4",name:"Perímetro norte"}]:[]}; },
+    "/api/dev/move":()=>({ok:true}), "/api/dev/focus":()=>({ok:true}), "/api/dev/preset":()=>({ok:true}),
+    "/api/dev/identify":b=>({ok:true,secs:11,daynight:true,ptz:b.ip.endsWith(".67")}),
+    "/api/nvr":async b=>{ await sleep(1400); if(b.pass==="mal") return {ok:false,auth:true,error:"Usuario o contraseña incorrectos"};
+      const ch=[]; for(let i=1;i<=9;i++){ const ip=i<=9?"192.168.1."+(63+i):""; ch.push({id:i,ip,name:["Entrada","Parking","Muelle","Almacén","Recepción","Pasillo","Patio","Oficina","Taller"][i-1]||"",online:i<=9?i!==7:null,recording:i<=9?(i===7?false:i!==4):null}); }
+      const now=Date.now(); return {ok:true,method:"ISAPI (Hikvision)",model:"DS-7616NI-K2/16P",name:"NVR Nave",serial:"DS-7616NI-K21620210305CCRRF12345",fw:"V4.62.210 build 230512",
+        uptime_s:1209600+7300,cpu:18,mem:41,oldest:new Date(now-17.6*86400000).toISOString(),
+        disks:[{id:"1",name:"HDD 1",status:"ok",type:"SATA",cap_mb:3815447,free_mb:0,temp:39,smart:"ok",power_days:412},{id:"2",name:"HDD 2",status:"ok",type:"SATA",cap_mb:3815447,free_mb:0,temp:41,smart:"ok",power_days:412}],
+        channels:ch,warnings:["1 canal(es) sin conexión: D7","1 canal(es) conectados que no graban: D4"],
+        retention:{cap_gb:7452.0,used_gb:7452.0,free_gb:0,stored_days:17.6,days:17.6,method:"disco lleno: sobrescribe, guarda lo grabado en los últimos 17.6 días"}}; },
+    "/api/blink/start":b=>{ blink={until:Date.now()+(b.seconds||60)*1000}; return {ok:true,target:"192.168.1.1",iface:"eth0"}; },
+    "/api/blink/stop":()=>{ blink=null; return {ok:true}; },
     "/api/traffic/start":b=>{ trf={ip:b.ip,video:b.video,t0:Date.now()-300000,seq:0,s:[]}; return {ok:true}; },
     "/api/traffic/stop":()=>({ok:true}),
     "/api/ping/stop":()=>{ if(ping){clearInterval(ping.timer);ping.running=false;} return {ok:true}; },
@@ -1978,6 +2489,7 @@ const Mock = (()=>{
         trf.s.push([t,t,+(vid+.04+Math.random()*.02).toFixed(3),+(.05+Math.random()*.03+(t%30===0?.4:0)).toFixed(3),trf.video?vid:null,trf.video?fps:null,trf.video?(cut?3:(t%67===0?2:0)):null,rtt]); }
       return {running:true,t0:trf.t0/1000,cfg:{ip:trf.ip,video:trf.video,community:"public"},elapsed:el,info:{snmp:"ok",snmp_if:"eth0",snmp_speed:100,video:trf.video?"ok":"no",codec:trf.video?"H265":null,reconnects:0},
         stats:{},samples:trf.s.filter(x=>x[0]>since)}; }
+    if(p==="/api/blink"){ const l=blink?Math.max(0,Math.round((blink.until-Date.now())/1000)):0; if(!l) blink=null; return {running:!!l,left:l,target:"192.168.1.1"}; }
     if(p==="/api/update/check") return {current:"1.1",latest:"1.1",available:false};
     if(p==="/api/speed") return spSnap(+u.searchParams.get("since")||0);
     if(p==="/api/ports"){ await sleep(1500); const h=u.searchParams.get("host"); return {host:h,scanned:48,secs:1.6,open:[{port:80,service:"HTTP (web)",banner:"HTTP/1.1 200 OK · Server: webserver · Título: Hikvision"},{port:443,service:"HTTPS (web)",banner:""},{port:554,service:"RTSP (vídeo)",banner:"RTSP/1.0 200 OK · Server: Rtsp Server/3.0"},{port:8000,service:"Hikvision SDK (iVMS)",banner:""}]}; }
@@ -4554,6 +5066,611 @@ def device_set_ip(ip, user, pwd, new_ip, mask, gw="", port=""):
     return dict(ok=False, error="No se pudo cambiar la IP: " + " · ".join(errs))
 
 
+# ---------------------------------------------------------------- control de equipo (PTZ, zoom, foco, identificar)
+
+DEVS = {}  # ip -> sesión de control (credenciales en memoria, solo mientras corre la app)
+ONV_PTZ = 'xmlns="http://www.onvif.org/ver20/ptz/wsdl"'
+ONV_IMG = 'xmlns="http://www.onvif.org/ver20/imaging/wsdl"'
+ONV_TT = 'xmlns="http://www.onvif.org/ver10/schema"'
+
+
+def _vend_kind(d):
+    v = (d.get("vendor") or vendor_of(d.get("mac")) or "").lower()
+    if any(x in v for x in ("hikvision", "hilook", "ezviz", "hiwatch")):
+        return "hik"
+    if any(x in v for x in ("dahua", "imou", "lorex", "amcrest")):
+        return "dahua"
+    return "other"
+
+
+def _base(ip, d, port=""):
+    hp = str(port or d.get("http_port") or "80")
+    return "http://%s%s" % (ip, "" if hp == "80" else ":" + hp)
+
+
+def dev_open(ip, user, pwd, port=""):
+    """Abre una sesión de control: detecta ONVIF PTZ/Imaging, presets y snapshot."""
+    d = DISCOVERED.get(ip, {})
+    S = dict(ip=ip, user=user, pwd=pwd, kind=_vend_kind(d), base=_base(ip, d, port), onvif=False,
+             ptz=False, zoom=False, focus=False, ircut=False, presets=[], snap=None, errors=[])
+    dev = d.get("onvif_url") or "http://%s/onvif/device_service" % ip
+    h = urlparse(dev).hostname
+    if h and h != ip:
+        dev = dev.replace(h, ip, 1)
+    fix = lambda u: (u.replace(urlparse(u).hostname, ip, 1) if u and urlparse(u).hostname not in (None, ip) else u)
+    try:
+        off = _onvif_offset(dev)
+        st, txt = _soap(dev, '<GetCapabilities xmlns="http://www.onvif.org/ver10/device/wsdl"><Category>All</Category>'
+                             '</GetCapabilities>', user, pwd, off)
+        if st == 200:
+            S.update(onvif=True, dev=dev, off=off)
+            for k in ("Media", "PTZ", "Imaging"):
+                m = re.search(r"<\w*:?%s>.*?<\w*:?XAddr>(.*?)</\w*:?XAddr>" % k, txt, re.S)
+                S[k.lower() + "_url"] = fix(m.group(1).strip()) if m else None
+            media = S.get("media_url") or dev
+            st, txt = _soap(media, '<GetProfiles xmlns="http://www.onvif.org/ver10/media/wsdl"/>', user, pwd, off)
+            profs = re.findall(r"<\w*:?Profiles[^>]*token=\"([^\"]+)\"[^>]*>(.*?)</\w*:?Profiles>", txt, re.S)
+            if profs:
+                tok, body = next(((t, b) for t, b in profs if "PTZConfiguration" in b), profs[0])
+                S["profile"] = tok
+                vs = re.search(r"<\w*:?SourceToken>([^<]+)</\w*:?SourceToken>", body)
+                S["vsrc"] = vs.group(1) if vs else None
+                S["ptz"] = bool(S.get("ptz_url")) and "PTZConfiguration" in body
+                S["zoom"] = S["ptz"] and ("ZoomSpace" in body or "DefaultContinuousZoomVelocitySpace" in body
+                                          or "Zoom" in body)
+                st, t2 = _soap(media, '<GetSnapshotUri xmlns="http://www.onvif.org/ver10/media/wsdl"><ProfileToken>%s'
+                                      '</ProfileToken></GetSnapshotUri>' % _xml_esc(profs[0][0]), user, pwd, off)
+                su = _tag(t2, "Uri") if st == 200 else ""
+                S["snap"] = fix(su.replace("&amp;", "&")) if su else None
+            if S["ptz"]:
+                st, t3 = _soap(S["ptz_url"], '<GetPresets %s><ProfileToken>%s</ProfileToken></GetPresets>'
+                               % (ONV_PTZ, _xml_esc(S["profile"])), user, pwd, off)
+                if st == 200:
+                    for m in re.finditer(r"<\w*:?Preset[^>]*token=\"([^\"]+)\"[^>]*>(.*?)</\w*:?Preset>", t3, re.S):
+                        S["presets"].append(dict(token=m.group(1), name=_tag(m.group(2), "Name") or m.group(1)))
+                    S["presets"] = S["presets"][:32]
+            if S.get("imaging_url") and S.get("vsrc"):
+                st, t4 = _soap(S["imaging_url"], '<GetMoveOptions %s><VideoSourceToken>%s</VideoSourceToken>'
+                               '</GetMoveOptions>' % (ONV_IMG, _xml_esc(S["vsrc"])), user, pwd, off)
+                S["focus"] = st == 200 and "Continuous" in t4
+                st, t5 = _soap(S["imaging_url"], '<GetImagingSettings %s><VideoSourceToken>%s</VideoSourceToken>'
+                               '</GetImagingSettings>' % (ONV_IMG, _xml_esc(S["vsrc"])), user, pwd, off)
+                if st == 200:
+                    S["ircut"] = "IrCutFilter" in t5
+                    S["ircut_orig"] = _tag(t5, "IrCutFilter") or "AUTO"
+        elif st == 401 or "NotAuthorized" in txt:
+            S["errors"].append("ONVIF: usuario o contraseña incorrectos (o usuario ONVIF no creado)")
+        else:
+            S["errors"].append("ONVIF no responde (HTTP %s)" % st)
+    except Exception as e:
+        S["errors"].append("ONVIF: %s" % (str(e) or e.__class__.__name__))
+    # alternativas por marca
+    if S["kind"] == "hik":
+        try:
+            st, t = _http_auth(S["base"] + "/ISAPI/PTZCtrl/channels/1/capabilities", user, pwd, timeout=4)
+            if st == 200:
+                S["hik_ptz"] = True
+                S["ptz"] = S["ptz"] or "<ContinuousPanTiltSpace" in t
+                S["zoom"] = S["zoom"] or "<ContinuousZoomSpace" in t
+            st, t = _http_auth(S["base"] + "/ISAPI/Image/channels/1/IrcutFilter", user, pwd, timeout=4)
+            if st == 200 and "IrcutFilterType" in t:
+                S["hik_ircut"] = _tag(t, "IrcutFilterType") or "auto"
+                S["ircut"] = True
+            if st == 401:
+                S["errors"].append("ISAPI: usuario o contraseña incorrectos")
+        except Exception:
+            pass
+        S["snap"] = S["snap"] or S["base"] + "/ISAPI/Streaming/channels/101/picture"
+        S["focus"] = S["focus"] or bool(S.get("hik_ptz"))
+    elif S["kind"] == "dahua":
+        try:
+            st, t = _http_auth(S["base"] + "/cgi-bin/ptz.cgi?action=getCurrentProtocolCaps&channel=1", user, pwd,
+                               timeout=4)
+            if st == 200 and "caps" in t:
+                S["dahua_ptz"] = True
+                S["ptz"] = S["ptz"] or "Pan=true" in t or "Tile=true" in t or "Tilt=true" in t
+                S["zoom"] = S["zoom"] or "Zoom=true" in t
+                S["focus"] = S["focus"] or "Focus=true" in t
+            st, t = _http_auth(S["base"] + "/cgi-bin/configManager.cgi?action=getConfig&name=VideoInOptions", user,
+                               pwd, timeout=4)
+            m = re.search(r"VideoInOptions\[0\]\.DayNightColor=(\d)", t) if st == 200 else None
+            if m:
+                S["dahua_dn"] = m.group(1)
+                S["ircut"] = True
+            if st == 401:
+                S["errors"].append("CGI Dahua: usuario o contraseña incorrectos")
+        except Exception:
+            pass
+        S["snap"] = S["snap"] or S["base"] + "/cgi-bin/snapshot.cgi?channel=1"
+    if not S["snap"]:
+        tm = SNAP_TEMPLATES.get(d.get("vendor") or "", [])
+        S["snap"] = S["base"] + tm[0] if tm else None
+    DEVS[ip] = S
+    usable = S["ptz"] or S["focus"] or S["ircut"] or S["onvif"]
+    if usable and not S["onvif"]:
+        S["errors"] = [e for e in S["errors"] if not e.startswith("ONVIF")]
+    return dict(ok=True, usable=bool(usable), ip=ip, onvif=S["onvif"], ptz=S["ptz"], zoom=S["zoom"], focus=S["focus"], ircut=S["ircut"],
+                presets=S["presets"], snap=bool(S["snap"]), errors=S["errors"],
+                method="ONVIF" if S["onvif"] else {"hik": "ISAPI", "dahua": "CGI Dahua"}.get(S["kind"], "—"))
+
+
+def _dev(ip):
+    S = DEVS.get(ip)
+    if not S:
+        raise ValueError("Abre primero el control del equipo")
+    return S
+
+
+def dev_snapshot(ip):
+    S = _dev(ip)
+    if S.get("snap"):
+        ct, data = _http_get_auth(S["snap"], S["user"], S["pwd"])
+        if data[:2] == b"\xff\xd8":
+            return data
+    if shutil.which("ffmpeg"):
+        url = _with_creds(cam_rtsp_url(ip), S["user"], S["pwd"])
+        pr = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error"] + _ff_input(url) + [
+                            "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "5", "-f", "image2", "pipe:1"],
+                            capture_output=True, timeout=12)
+        if pr.stdout[:2] == b"\xff\xd8":
+            return pr.stdout
+    raise ValueError("La cámara no da instantánea")
+
+
+def _clamp(v, a=-1.0, b=1.0):
+    return max(a, min(b, float(v)))
+
+
+def dev_move(ip, pan=0.0, tilt=0.0, zoom=0.0):
+    S = _dev(ip)
+    pan, tilt, zoom = _clamp(pan), _clamp(tilt), _clamp(zoom)
+    stop = pan == 0 and tilt == 0 and zoom == 0
+    if S["onvif"] and S.get("ptz_url") and S.get("profile"):
+        if stop:
+            body = '<Stop %s><ProfileToken>%s</ProfileToken><PanTilt>true</PanTilt><Zoom>true</Zoom></Stop>' % (
+                ONV_PTZ, _xml_esc(S["profile"]))
+        else:
+            body = ('<ContinuousMove %s><ProfileToken>%s</ProfileToken><Velocity><PanTilt %s x="%.2f" y="%.2f"/>'
+                    '<Zoom %s x="%.2f"/></Velocity><Timeout>PT10S</Timeout></ContinuousMove>'
+                    % (ONV_PTZ, _xml_esc(S["profile"]), ONV_TT, pan, tilt, ONV_TT, zoom))
+        st, txt = _soap(S["ptz_url"], body, S["user"], S["pwd"], S.get("off", 0))
+        if st == 200:
+            return dict(ok=True)
+    if S.get("hik_ptz"):
+        body = "<PTZData><pan>%d</pan><tilt>%d</tilt><zoom>%d</zoom></PTZData>" % (pan * 100, tilt * 100, zoom * 100)
+        st, _ = _http_auth(S["base"] + "/ISAPI/PTZCtrl/channels/1/continuous", S["user"], S["pwd"], "PUT",
+                           body.encode(), "application/xml", timeout=4)
+        if st == 200:
+            return dict(ok=True)
+    if S.get("dahua_ptz") or S["kind"] == "dahua":
+        if stop:
+            for code in ("Up", "ZoomTele"):
+                _http_auth(S["base"] + "/cgi-bin/ptz.cgi?action=stop&channel=1&code=%s&arg1=0&arg2=0&arg3=0" % code,
+                           S["user"], S["pwd"], timeout=4)
+            return dict(ok=True)
+        if zoom:
+            code, sp = ("ZoomTele" if zoom > 0 else "ZoomWide"), 0
+        else:
+            v = ("Up" if tilt > 0 else "Down" if tilt < 0 else "")
+            h_ = ("Left" if pan < 0 else "Right" if pan > 0 else "")
+            code = (h_ + v) if (h_ and v) else (h_ or v)
+            sp = max(1, min(8, int(round(max(abs(pan), abs(tilt)) * 8))))
+        st, _ = _http_auth(S["base"] + "/cgi-bin/ptz.cgi?action=start&channel=1&code=%s&arg1=%d&arg2=%d&arg3=0"
+                           % (code, sp, sp), S["user"], S["pwd"], timeout=4)
+        if st == 200:
+            return dict(ok=True)
+    return dict(ok=False, error="La cámara no acepta movimiento (¿no es motorizada o falta permiso PTZ?)")
+
+
+def dev_focus(ip, speed=0.0):
+    S = _dev(ip)
+    speed = _clamp(speed)
+    if S["onvif"] and S.get("imaging_url") and S.get("vsrc"):
+        if speed == 0:
+            body = '<Stop %s><VideoSourceToken>%s</VideoSourceToken></Stop>' % (ONV_IMG, _xml_esc(S["vsrc"]))
+        else:
+            body = ('<Move %s><VideoSourceToken>%s</VideoSourceToken><Focus><Continuous %s><Speed>%.2f</Speed>'
+                    '</Continuous></Focus></Move>' % (ONV_IMG, _xml_esc(S["vsrc"]), ONV_TT, speed))
+        st, _ = _soap(S["imaging_url"], body, S["user"], S["pwd"], S.get("off", 0))
+        if st == 200:
+            return dict(ok=True)
+    if S["kind"] == "hik":
+        st, _ = _http_auth(S["base"] + "/ISAPI/System/Video/inputs/channels/1/focus", S["user"], S["pwd"], "PUT",
+                           ("<FocusData><focus>%d</focus></FocusData>" % (speed * 100)).encode(), "application/xml",
+                           timeout=4)
+        if st == 200:
+            return dict(ok=True)
+    if S["kind"] == "dahua":
+        if speed == 0:
+            _http_auth(S["base"] + "/cgi-bin/ptz.cgi?action=stop&channel=1&code=FocusNear&arg1=0&arg2=0&arg3=0",
+                       S["user"], S["pwd"], timeout=4)
+            return dict(ok=True)
+        st, _ = _http_auth(S["base"] + "/cgi-bin/ptz.cgi?action=start&channel=1&code=%s&arg1=0&arg2=4&arg3=0"
+                           % ("FocusFar" if speed > 0 else "FocusNear"), S["user"], S["pwd"], timeout=4)
+        if st == 200:
+            return dict(ok=True)
+    return dict(ok=False, error="La cámara no permite mover el foco a distancia")
+
+
+def dev_preset(ip, token):
+    S = _dev(ip)
+    if S["onvif"] and S.get("ptz_url"):
+        st, _ = _soap(S["ptz_url"], '<GotoPreset %s><ProfileToken>%s</ProfileToken><PresetToken>%s</PresetToken>'
+                      '</GotoPreset>' % (ONV_PTZ, _xml_esc(S["profile"]), _xml_esc(token)), S["user"], S["pwd"],
+                      S.get("off", 0))
+        if st == 200:
+            return dict(ok=True)
+    return dict(ok=False, error="No se pudo ir al preset")
+
+
+def _set_daynight(S, night):
+    """night=True fuerza noche (IR encendido), False fuerza día, None restaura."""
+    if S["onvif"] and S.get("imaging_url") and S.get("vsrc") and "ircut_orig" in S:
+        val = S["ircut_orig"] if night is None else ("OFF" if night else "ON")
+        st, _ = _soap(S["imaging_url"], '<SetImagingSettings %s><VideoSourceToken>%s</VideoSourceToken>'
+                      '<ImagingSettings><IrCutFilter %s>%s</IrCutFilter></ImagingSettings>'
+                      '<ForcePersistence>false</ForcePersistence></SetImagingSettings>'
+                      % (ONV_IMG, _xml_esc(S["vsrc"]), ONV_TT, val), S["user"], S["pwd"], S.get("off", 0))
+        if st == 200:
+            return True
+    if "hik_ircut" in S:
+        val = S["hik_ircut"] if night is None else ("night" if night else "day")
+        st, _ = _http_auth(S["base"] + "/ISAPI/Image/channels/1/IrcutFilter", S["user"], S["pwd"], "PUT",
+                           ("<IrcutFilter><IrcutFilterType>%s</IrcutFilterType></IrcutFilter>" % val).encode(),
+                           "application/xml", timeout=4)
+        if st == 200:
+            return True
+    if "dahua_dn" in S:
+        val = S["dahua_dn"] if night is None else ("2" if night else "0")
+        st, _ = _http_auth(S["base"] + "/cgi-bin/configManager.cgi?action=setConfig&VideoInOptions[0].DayNightColor="
+                           + val, S["user"], S["pwd"], timeout=4)
+        if st == 200:
+            return True
+    return False
+
+
+IDENT = {"running": None}
+
+
+def dev_identify(ip, cycles=4):
+    """Hace que la cámara se delate: alterna día/noche (clic del filtro IR y LEDs IR) y, si es PTZ, se mueve."""
+    S = _dev(ip)
+    if IDENT["running"] == ip:
+        return dict(ok=True, running=True)
+    can_dn, can_ptz = S.get("ircut"), S.get("ptz")
+    if not can_dn and not can_ptz:
+        return dict(ok=False, error="Esta cámara no permite cambiar día/noche ni moverse a distancia")
+
+    def run():
+        IDENT["running"] = ip
+        try:
+            for i in range(cycles):
+                if can_dn:
+                    _set_daynight(S, True)
+                if can_ptz:
+                    dev_move(ip, 0.6, 0, 0)
+                time.sleep(1.4)
+                if can_dn:
+                    _set_daynight(S, False)
+                if can_ptz:
+                    dev_move(ip, -0.6, 0, 0)
+                time.sleep(1.4)
+            if can_ptz:
+                dev_move(ip, 0, 0, 0)
+        except Exception:
+            pass
+        finally:
+            try:
+                if can_dn:
+                    _set_daynight(S, None)
+            except Exception:
+                pass
+            IDENT["running"] = None
+    threading.Thread(target=run, daemon=True).start()
+    return dict(ok=True, secs=round(cycles * 2.8), daynight=bool(can_dn), ptz=bool(can_ptz))
+
+
+# ---------------------------------------------------------------- parpadeo del puerto del switch
+
+class PortBlink:
+    """Ráfagas de tráfico con ritmo (3 cortas + pausa) para ver el LED de nuestro puerto en el switch."""
+
+    def __init__(self):
+        self.ev = threading.Event()
+        self.th = None
+        self.info = {}
+
+    def start(self, target="", seconds=60):
+        self.stop()
+        e = work_iface()
+        if not e or not e.get("ip"):
+            raise ValueError("Sin red: conecta el cable")
+        tgt = target or (e.get("gateway") or "")
+        if not tgt:
+            tgt = gateways().get(e["name"], "")
+        if not tgt:
+            pre = e["ip"].rsplit(".", 1)[0]
+            tgt = pre + ".1"
+        self.info = dict(target=tgt, iface=e["name"], until=time.time() + max(5, min(300, int(seconds))))
+        self.ev = threading.Event()
+        self.th = threading.Thread(target=self._run, daemon=True)
+        self.th.start()
+        return dict(ok=True, **self.info)
+
+    def _run(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        payload = os.urandom(1400)
+        tgt = (self.info["target"], 9)
+        try:
+            while not self.ev.is_set() and time.time() < self.info["until"]:
+                for _ in range(3):
+                    t_end = time.monotonic() + 0.25
+                    while time.monotonic() < t_end and not self.ev.is_set():
+                        try:
+                            s.sendto(payload, tgt)
+                        except OSError:
+                            time.sleep(0.002)
+                    if self.ev.wait(0.3):
+                        break
+                self.ev.wait(1.2)
+        finally:
+            s.close()
+            self.info["until"] = 0
+
+    def stop(self):
+        self.ev.set()
+        if self.th and self.th.is_alive():
+            self.th.join(timeout=2)
+        return dict(ok=True)
+
+    def state(self):
+        left = max(0, int(self.info.get("until", 0) - time.time()))
+        return dict(running=bool(self.th and self.th.is_alive() and left), left=left, target=self.info.get("target"))
+
+
+BLINK = PortBlink()
+
+
+# ---------------------------------------------------------------- estado de salud del grabador (NVR)
+
+def _iso(t):
+    try:
+        return datetime.datetime.strptime(t.strip().replace("Z", "")[:19], "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        try:
+            return datetime.datetime.strptime(t.strip()[:19], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return None
+
+
+def _nvr_hik(base, user, pwd):
+    st, t = _http_auth(base + "/ISAPI/System/deviceInfo", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200:
+        return dict(ok=False, error="ISAPI no disponible (HTTP %s)" % st)
+    out = dict(ok=True, method="ISAPI (Hikvision)", model=_tag(t, "model"), name=_tag(t, "deviceName"),
+               serial=_tag(t, "serialNumber"), fw=(_tag(t, "firmwareVersion") + " " + _tag(t, "firmwareReleasedDate")).strip(),
+               disks=[], channels=[], warnings=[])
+    st, t = _http_auth(base + "/ISAPI/System/status", user, pwd)
+    if st == 200:
+        up = _tag(t, "deviceUpTime")
+        out["uptime_s"] = int(up) if up.isdigit() else None
+        cpu = re.search(r"<cpuUtilization>(\d+)</cpuUtilization>", t)
+        mem = re.search(r"<memoryUsage>(\d+)</memoryUsage>.*?<memoryAvailable>(\d+)</memoryAvailable>", t, re.S)
+        out["cpu"] = int(cpu.group(1)) if cpu else None
+        if mem:
+            u_, a_ = int(mem.group(1)), int(mem.group(2))
+            out["mem"] = round(100 * u_ / max(1, u_ + a_))
+    st, t = _http_auth(base + "/ISAPI/ContentMgmt/Storage", user, pwd)
+    if st == 200:
+        for m in re.finditer(r"<hdd[^>]*>(.*?)</hdd>", t, re.S):
+            b = m.group(1)
+            cap, free = _tag(b, "capacity"), _tag(b, "freeSpace")
+            dk = dict(id=_tag(b, "id"), name=_tag(b, "hddName") or "HDD " + _tag(b, "id"), status=_tag(b, "status"),
+                      type=_tag(b, "hddType"), prop=_tag(b, "property"),
+                      cap_mb=int(cap) if cap.isdigit() else None, free_mb=int(free) if free.isdigit() else None)
+            try:
+                st2, s2 = _http_auth(base + "/ISAPI/ContentMgmt/Storage/hdd/%s/SMARTTest/status" % dk["id"], user, pwd,
+                                     timeout=4)
+                if st2 == 200:
+                    dk["smart"] = _tag(s2, "allEvaluaingStatus") or _tag(s2, "selfEvaluaingStatus") or ""
+                    tp = _tag(s2, "temprature") or _tag(s2, "temperature")
+                    dk["temp"] = int(tp) if tp.isdigit() else None
+                    ph = _tag(s2, "powerOnDay")
+                    dk["power_days"] = int(ph) if ph.isdigit() else None
+            except Exception:
+                pass
+            out["disks"].append(dk)
+    st, t = _http_auth(base + "/ISAPI/ContentMgmt/InputProxy/channels/status", user, pwd)
+    if st == 200:
+        for m in re.finditer(r"<InputProxyChannelStatus[^>]*>(.*?)</InputProxyChannelStatus>", t, re.S):
+            b = m.group(1)
+            out["channels"].append(dict(id=int(_tag(b, "id") or 0), ip=_tag(b, "ipAddress"),
+                                        online=_tag(b, "online").lower() == "true",
+                                        detail=_tag(b, "chanDetectResult")))
+    names = {}
+    st, t = _http_auth(base + "/ISAPI/ContentMgmt/InputProxy/channels", user, pwd)
+    if st == 200:
+        for m in re.finditer(r"<InputProxyChannel[^>]*>(.*?)</InputProxyChannel>", t, re.S):
+            names[int(_tag(m.group(1), "id") or 0)] = _tag(m.group(1), "name")
+    for c in out["channels"]:
+        c["name"] = names.get(c["id"], "")
+
+    def search(track, start, end, maxr=1):
+        body = ('<?xml version="1.0" encoding="UTF-8"?><CMSearchDescription><searchID>%s</searchID>'
+                '<trackIDList><trackID>%d</trackID></trackIDList><timeSpanList><timeSpan><startTime>%s</startTime>'
+                '<endTime>%s</endTime></timeSpan></timeSpanList><maxResults>%d</maxResults>'
+                '<searchResultPostion>0</searchResultPostion><metadataList><metadataDescriptor>'
+                '//recordType.meta.std-cgi.com</metadataDescriptor></metadataList></CMSearchDescription>'
+                % (str(uuid.uuid4()).upper(), track, start, end, maxr))
+        st, r = _http_auth(base + "/ISAPI/ContentMgmt/search", user, pwd, "POST", body.encode(), "application/xml",
+                           timeout=8)
+        if st != 200:
+            return None
+        return [(_iso(_tag(m.group(1), "startTime")), _iso(_tag(m.group(1), "endTime")))
+                for m in re.finditer(r"<searchMatchItem>(.*?)</searchMatchItem>", r, re.S)]
+
+    now = datetime.datetime.now()
+    fmt = lambda x: x.strftime("%Y-%m-%dT%H:%M:%SZ")
+    oldest = None
+    chs = [c["id"] for c in out["channels"]] or [1]
+    for c in out["channels"] or [dict(id=1)]:
+        try:
+            old = search(c["id"] * 100 + 1, "2000-01-01T00:00:00Z", fmt(now))
+            if old and old[0][0]:
+                c["oldest"] = old[0][0].isoformat()
+                oldest = min(oldest, old[0][0]) if oldest else old[0][0]
+            rec = search(c["id"] * 100 + 1, fmt(now - datetime.timedelta(hours=1)), fmt(now + datetime.timedelta(minutes=5)), 50)
+            if rec is not None:
+                last = max((e for _, e in rec if e), default=None)
+                c["recording"] = bool(rec) and last is not None and (now - last).total_seconds() < 15 * 60
+                c["last"] = last.isoformat() if last else None
+        except Exception:
+            pass
+        if len(chs) > 32:
+            break
+    out["oldest"] = oldest.isoformat() if oldest else None
+    return out
+
+
+def _nvr_dahua(base, user, pwd):
+    st, t = _http_auth(base + "/cgi-bin/magicBox.cgi?action=getSystemInfo", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200:
+        return dict(ok=False, error="CGI de Dahua no disponible (HTTP %s)" % st)
+    kv = dict(re.findall(r"^(\w+)=(.*?)\r?$", t, re.M))
+    out = dict(ok=True, method="CGI (Dahua)", model=kv.get("deviceType", ""), serial=kv.get("serialNumber", ""),
+               name="", fw="", disks=[], channels=[], warnings=[])
+    try:
+        st, t = _http_auth(base + "/cgi-bin/magicBox.cgi?action=getSoftwareVersion", user, pwd)
+        out["fw"] = (re.search(r"version=(.*)", t) or [None, ""])[1].strip() if st == 200 else ""
+    except Exception:
+        pass
+    st, t = _http_auth(base + "/cgi-bin/storageDevice.cgi?action=getDeviceAllInfo", user, pwd)
+    if st == 200:
+        kv = dict(re.findall(r"^list\.info\[(\d+\]\.[\w\[\]\.]+)=(.*?)\r?$", t, re.M))
+        idx = sorted({int(k.split("]")[0]) for k in kv})
+        for i in idx:
+            g = lambda k: kv.get("%d].%s" % (i, k), "")
+            tot = sum(float(v) for k, v in kv.items() if k.startswith("%d].Detail" % i) and k.endswith("TotalBytes"))
+            used = sum(float(v) for k, v in kv.items() if k.startswith("%d].Detail" % i) and k.endswith("UsedBytes"))
+            err = any(v.lower() == "true" for k, v in kv.items() if k.startswith("%d].Detail" % i) and k.endswith("IsError"))
+            out["disks"].append(dict(id=str(i + 1), name=g("Name") or "HDD %d" % (i + 1), status="error" if err else (g("State") or "ok").lower(),
+                                     cap_mb=int(tot / 1048576) if tot else None,
+                                     free_mb=int((tot - used) / 1048576) if tot else None, type="", prop=""))
+    try:
+        st, t = _http_auth(base + "/cgi-bin/configManager.cgi?action=getConfig&name=RemoteDevice", user, pwd)
+        if st == 200:
+            ch = {}
+            for m in re.finditer(r"^table\.RemoteDevice\.([^.]+)\.(Address|Enable|Name)=(.*?)\r?$", t, re.M):
+                ch.setdefault(m.group(1), {})[m.group(2)] = m.group(3)
+            for i, (k, c) in enumerate(sorted(ch.items())):
+                if c.get("Enable", "true").lower() == "true" and c.get("Address") not in (None, "", "0.0.0.0"):
+                    out["channels"].append(dict(id=i + 1, ip=c.get("Address", ""), name=c.get("Name", ""), online=None))
+    except Exception:
+        pass
+    # bitrate configurado por canal (para estimar días)
+    try:
+        st, t = _http_auth(base + "/cgi-bin/configManager.cgi?action=getConfig&name=Encode", user, pwd)
+        if st == 200:
+            br = [int(v) for v in re.findall(r"^table\.Encode\[\d+\]\.MainFormat\[0\]\.Video\.BitRate=(\d+)", t, re.M)]
+            out["cfg_kbps"] = sum(br[:max(1, len(out["channels"]) or len(br))]) if br else None
+    except Exception:
+        pass
+    # grabación más antigua (canal 1) con mediaFileFind
+    try:
+        st, t = _http_auth(base + "/cgi-bin/mediaFileFind.cgi?action=factory.create", user, pwd)
+        obj = re.search(r"result=(\d+)", t)
+        if st == 200 and obj:
+            o = obj.group(1)
+            now = datetime.datetime.now()
+            q = ("/cgi-bin/mediaFileFind.cgi?action=findFile&object=%s&condition.Channel=1&condition.StartTime="
+                 "2000-01-01%%2000:00:00&condition.EndTime=%s" % (o, now.strftime("%Y-%m-%d%%20%H:%M:%S")))
+            _http_auth(base + q, user, pwd)
+            st, r = _http_auth(base + "/cgi-bin/mediaFileFind.cgi?action=findNextFile&object=%s&count=1" % o, user, pwd)
+            m = re.search(r"items\[0\]\.StartTime=(.*?)\r?$", r, re.M)
+            if m:
+                ot = _iso(m.group(1))
+                out["oldest"] = ot.isoformat() if ot else None
+            _http_auth(base + "/cgi-bin/mediaFileFind.cgi?action=close&object=%s" % o, user, pwd)
+            _http_auth(base + "/cgi-bin/mediaFileFind.cgi?action=destroy&object=%s" % o, user, pwd)
+    except Exception:
+        pass
+    return out
+
+
+def nvr_health(ip, user, pwd, port=""):
+    d = DISCOVERED.get(ip, {})
+    base = _base(ip, d, port)
+    kind = _vend_kind(d)
+    order = [_nvr_hik, _nvr_dahua] if kind != "dahua" else [_nvr_dahua, _nvr_hik]
+    res, errs = None, []
+    for fn in order:
+        try:
+            r = fn(base, user, pwd)
+        except Exception as e:
+            r = dict(ok=False, error=str(e) or e.__class__.__name__)
+        if r.get("ok"):
+            res = r
+            break
+        errs.append(r.get("error", "error"))
+        if r.get("auth"):
+            return r
+    if not res:
+        if all(("refused" in e or "timed out" in e or "unreachable" in e.lower()) for e in errs):
+            return dict(ok=False, error="El grabador no responde por web en %s: revisa la IP, el puerto web y que esté en tu red" % base.split("//")[1])
+        return dict(ok=False, error="No se pudo leer el grabador: " + " · ".join(dict.fromkeys(errs)))
+    # cálculo de días de grabación
+    disks = [k for k in res["disks"] if k.get("cap_mb")]
+    cap = sum(k["cap_mb"] for k in disks)
+    free = sum(k.get("free_mb") or 0 for k in disks)
+    used = cap - free
+    now = datetime.datetime.now()
+    rt = dict(cap_gb=round(cap / 1024, 1) if cap else None, used_gb=round(used / 1024, 1) if cap else None,
+              free_gb=round(free / 1024, 1) if cap else None)
+    oldest = _iso(res["oldest"]) if res.get("oldest") else None
+    if oldest and cap:
+        span_d = max(0.01, (now - oldest).total_seconds() / 86400)
+        rt["stored_days"] = round(span_d, 1)
+        full = free < cap * 0.02
+        if full:
+            rt["days"] = round(span_d, 1)
+            rt["method"] = "disco lleno: sobrescribe, guarda lo grabado en los últimos %.1f días" % span_d
+        elif span_d >= 0.25:
+            per_day = used / span_d
+            rt["gb_day"] = round(per_day / 1024, 1)
+            rt["days"] = round(cap / per_day, 1) if per_day > 0 else None
+            rt["method"] = "según lo grabado: %.1f GB/día" % (per_day / 1024)
+    if not rt.get("days") and res.get("cfg_kbps") and cap:
+        per_day_mb = res["cfg_kbps"] / 8 * 86400 / 1024
+        rt["days"] = round(cap / per_day_mb, 1)
+        rt["gb_day"] = round(per_day_mb / 1024, 1)
+        rt["method"] = "según el bitrate configurado (%d Mbps en total, grabación continua)" % round(res["cfg_kbps"] / 1000)
+    res["retention"] = rt
+    # avisos
+    w = res["warnings"]
+    for k in res["disks"]:
+        stt = (k.get("status") or "").lower()
+        if stt and stt not in ("ok", "normal", "idle", "sleeping", "read/write", "readwrite", "running", "success"):
+            w.append("%s: estado «%s»" % (k["name"], k["status"]))
+        if k.get("smart") and k["smart"].lower() not in ("ok", "pass", "normal"):
+            w.append("%s: SMART «%s»" % (k["name"], k["smart"]))
+        if k.get("temp") and k["temp"] >= 55:
+            w.append("%s a %d °C" % (k["name"], k["temp"]))
+    if not res["disks"]:
+        w.append("No hay discos instalados o no se pueden leer")
+    off = [c for c in res["channels"] if c.get("online") is False]
+    if off:
+        w.append("%d canal(es) sin conexión: %s" % (len(off), ", ".join("D%d" % c["id"] for c in off[:8])))
+    norec = [c for c in res["channels"] if c.get("online") and c.get("recording") is False]
+    if norec:
+        w.append("%d canal(es) conectados que no graban: %s" % (len(norec), ", ".join("D%d" % c["id"] for c in norec[:8])))
+    res["ok"] = True
+    return res
+
+
 def viewer_add(ip, user, pwd, url="", name=""):
     ip = ip.strip()
     cam = dict(ip=ip, user=user, name=name or ip, main="", sub="", snap="", vendor="", note="")
@@ -5194,6 +6311,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._speed_down(int(q.get("bytes", 100_000_000)))
             if u.path == "/api/viewer":
                 return self._send(200, dict(cams=viewer_public(), ffmpeg=bool(shutil.which("ffmpeg"))))
+            if u.path == "/api/dev/snap":
+                return self._send(200, dev_snapshot(q["ip"]), "image/jpeg")
+            if u.path == "/api/blink":
+                return self._send(200, BLINK.state())
             if u.path == "/api/snap":
                 return self._send(200, viewer_snapshot(q["id"]), "image/jpeg")
             if u.path == "/api/live":
@@ -5231,6 +6352,22 @@ class Handler(BaseHTTPRequestHandler):
                 TRAFFIC.start(b.get("ip", ""), b.get("user", ""), b.get("pass", ""), b.get("url", ""),
                               b.get("community", "public"), b.get("video", True))
                 return self._send(200, {"ok": True})
+            if u.path == "/api/dev/open":
+                return self._send(200, dev_open(b.get("ip", ""), b.get("user", ""), b.get("pass", ""), b.get("port", "")))
+            if u.path == "/api/dev/move":
+                return self._send(200, dev_move(b.get("ip", ""), b.get("pan", 0), b.get("tilt", 0), b.get("zoom", 0)))
+            if u.path == "/api/dev/focus":
+                return self._send(200, dev_focus(b.get("ip", ""), b.get("speed", 0)))
+            if u.path == "/api/dev/preset":
+                return self._send(200, dev_preset(b.get("ip", ""), b.get("token", "")))
+            if u.path == "/api/dev/identify":
+                return self._send(200, dev_identify(b.get("ip", "")))
+            if u.path == "/api/blink/start":
+                return self._send(200, BLINK.start(b.get("target", ""), b.get("seconds", 60)))
+            if u.path == "/api/blink/stop":
+                return self._send(200, BLINK.stop())
+            if u.path == "/api/nvr":
+                return self._send(200, nvr_health(b.get("ip", ""), b.get("user", ""), b.get("pass", ""), b.get("port", "")))
             if u.path == "/api/getnet":
                 return self._send(200, device_get_net(b.get("ip", ""), b.get("user", ""), b.get("pass", ""),
                                                       b.get("port", "")))
