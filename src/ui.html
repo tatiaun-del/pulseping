@@ -28,7 +28,10 @@ a{color:var(--cyan)}
 /* cabecera */
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;
   background:linear-gradient(#071B37 70%,rgba(7,27,55,.92));border-bottom:1px solid var(--line)}
+@font-face{font-family:"Audiowide";src:url("__BRAND_FONT__") format("woff2");font-display:swap}
 .logo{font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.logo span{font-family:"Audiowide",var(--head);font-weight:400;letter-spacing:0}
+.logo span b{font-weight:400}
 .logo b{color:var(--orange)}
 .logo i{width:12px;height:12px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange);display:inline-block}
 .logo i{position:relative;flex:none}

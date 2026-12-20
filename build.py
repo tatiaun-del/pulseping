@@ -24,6 +24,9 @@ if os.path.isdir(ld):
         if fn.endswith(".png"):
             fl[fn[:-4]] = "data:image/png;base64," + base64.b64encode(open(os.path.join(ld, fn), "rb").read()).decode()
 ui = ui.replace("__FAB_LOGOS__", json.dumps(fl))
+# tipografía de la marca (Audiowide, licencia OFL) incrustada para que funcione sin internet
+ff = os.path.join(here, "src", "audiowide.woff2")
+ui = ui.replace("__BRAND_FONT__", ("data:font/woff2;base64," + base64.b64encode(open(ff, "rb").read()).decode()) if os.path.exists(ff) else "")
 ui = ui.replace("__OUI_JSON__", json.dumps(ns["OUI"], ensure_ascii=False))
 assert '"""' not in ui
 uf = os.path.join(here, "src", "update_url.txt")
