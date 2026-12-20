@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.3"
+VERSION = "2.4"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -2664,6 +2664,8 @@ def _fetch_update():
     if not UPDATE_URL.startswith("http"):
         raise ValueError("Esta versión no tiene configurado un enlace de actualización")
     url = re.sub(r"([?&])dl=0", r"\1dl=1", UPDATE_URL)
+    # evita la copia en caché del CDN de GitHub (tarda ~5 min en refrescar)
+    url += ("&" if "?" in url else "?") + "t=%d" % int(time.time())
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(urllib.request.Request(url, headers={"User-Agent": "PulsePing/" + VERSION}), timeout=20) as r:
