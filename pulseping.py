@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.5"
+VERSION = "1.6"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -202,6 +202,22 @@ nav button.on{color:var(--orange)}
 #sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 12px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .dacts{display:flex;gap:6px;margin-top:10px}
+#discbtn{flex:none;font-weight:800;padding:0 16px}
+#t-cams .row .grow{min-width:0}
+.onets .chip{font-size:12px;padding:3px 9px}
+.dlist{padding:0;overflow:hidden}
+.dl{border-top:1px solid var(--line)} .dl:first-child{border-top:0}
+.dlh{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;min-height:44px}
+.dlh .dot{flex:none}
+.dlh .ip{font-family:var(--mono,monospace);font-size:13px;flex:none;min-width:104px}
+.dlh .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--silver)}
+.dlh .ty{flex:none;font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--silver);text-transform:uppercase;letter-spacing:.04em}
+.dlh .ty.r{border-color:var(--red);color:var(--red)}
+.dlh .chev{flex:none;opacity:.5;transition:transform .15s}
+.dl.open .chev{transform:rotate(90deg)}
+.dlb{display:none;padding:0 12px 12px}
+.dl.open .dlb{display:block}
+.dl.open{background:rgba(73,208,255,.04)}
 .dacts .btn{flex:1 1 0;min-width:0;padding:7px 4px;font-size:12px;white-space:nowrap;text-align:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#132f58;border:1px solid var(--line2);padding:9px 14px;border-radius:10px;
   z-index:50;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
@@ -329,10 +345,10 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 <!-- ============ CÁMARAS ============ -->
 <section class="tab" id="t-cams">
   <div class="card">
-    <button class="btn pri big" id="discbtn" onclick="discoverCams()">BUSCAR CÁMARAS</button>
-    <div class="row" style="margin-top:8px">
+    <div class="row">
       <div class="grow"><input type="text" id="cuser" value="admin" autocomplete="off" autocapitalize="off" aria-label="Usuario" placeholder="Usuario"></div>
       <div class="grow"><input type="password" id="cpass" autocomplete="off" aria-label="Contraseña" placeholder="Contraseña"></div>
+      <button class="btn pri" id="discbtn" onclick="discoverCams()">Buscar</button>
     </div>
     <div class="row" style="margin-top:8px">
       <div class="seg grow" id="camflt"><button class="on" data-f="all">Todas</button><button data-f="other">Otra red</button><button data-f="prob">Problemas</button></div>
@@ -768,7 +784,7 @@ function download(name, text, type){ const b=new Blob(["\ufeff"+text],{type:type
 let CAMS=[], CAMR=null, camF="all";
 $$("#camflt button").forEach(b=>b.onclick=()=>{camF=b.dataset.f; $$("#camflt button").forEach(x=>x.classList.toggle("on",x===b)); renderCams(CAMR);});
 async function discoverCams(){
-  const b=$("#discbtn"); busy(b,true," Buscando en todas las redes…");
+  const b=$("#discbtn"); busy(b,true," Buscando…");
   try{
     const r=await api("/api/discover?wait=4");
     CAMS=r.devices||[]; CAMR=r; renderCams(r);
@@ -786,20 +802,29 @@ async function deepSweep(){
   }catch(e){ toast(e.message); }
   busy(b,false);
 }
+function devType(c){
+  const t=((c.model||"")+" "+(c.name||"")+" "+(c.server||"")).toUpperCase();
+  if(/NVR|DVR|XVR|HVR|RECORDER|GRABADOR|DS-7|DS-9|DHI-NVR|IVSS/.test(t)) return "Grabador";
+  if(/ROUTER|GATEWAY|SWITCH|AP\b|ACCESS POINT|TP-LINK|NETGEAR|UBIQUITI|MIKROTIK|FRITZ|LIVEBOX|HGU|ONT/.test(t)) return "Red";
+  if(/PRINTER|IMPRES/.test(t)) return "Impresora";
+  if(/TV|CHROMECAST|ROKU|SONOS/.test(t)) return "Multimedia";
+  if((c.source||[]).some(x=>/SADP|Dahua|ONVIF|XMeye|RTSP/i.test(x))||/IPC|CAM|DS-2C|DH-IPC|IPC-/.test(t)) return "Cámara";
+  return "Equipo";
+}
 function renderCams(r){
   if(!r) return;
   if(!CAMS.length){ $("#camlist").innerHTML='<div class="card empty">No ha respondido ningún equipo.<br>Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.'+(r&&r.errors&&r.errors.length?'<br><span class="small">'+esc(r.errors.join(" · "))+'</span>':'')+'</div>'; return; }
   const dups=CAMS.filter(c=>c.dup_ip).length;
   let h='<div class="card"><div class="row"><span class="grow">Mi red: <b class="mono">'+esc(r.my_net||"sin IP")+'</b></span><span class="small mute">'+CAMS.length+' equipos</span></div>';
   if(r.other_nets&&r.other_nets.length){
-    h+='<div class="small" style="margin-top:8px">Equipos en <b class="on-c">otras redes</b>. Para trabajar con ellos, entra en su red:</div><div class="chips" style="margin-top:6px;flex-wrap:wrap">'+
-      r.other_nets.map(n=>{const pr=n.split("/")[0].split(".").slice(0,3).join(".")+".";return '<span class="chip on" onclick="netSheet(\''+esc(pr)+'\')">'+esc(n)+' → entrar</span>';}).join("")+'</div>';
+    h+='<div class="chips onets" style="margin-top:6px;flex-wrap:wrap;align-items:center"><span class="small mute">Otras redes:</span>'+
+      r.other_nets.map(n=>{const pr=n.split("/")[0].split(".").slice(0,3).join(".")+".";return '<span class="chip on" onclick="netSheet(\''+esc(pr)+'\')">'+esc(n)+' →</span>';}).join("")+'</div>';
   }
   if(dups) h+='<div class="small" style="margin-top:8px;color:var(--red)">Hay IP duplicadas.</div>';
   h+='</div>';
   const list=CAMS.map((c,i)=>[c,i]).filter(([c])=>camF==="all"||(camF==="other"?c.same_subnet===false:(c.dup_ip||c.activated===false||c.same_subnet===false||c.factory_ip)));
   if(!list.length) h+='<div class="card empty">Ningún equipo en este filtro.</div>';
-  h+=list.map(([c,i])=>{
+  if(list.length) h+='<div class="card dlist">'+list.map(([c,i])=>{
     const badges=[];
     (c.source||[]).forEach(s=>badges.push('<span class="badge">'+esc(s)+'</span>'));
     if(c.dup_ip) badges.push('<span class="badge r">IP DUPLICADA</span>');
@@ -809,7 +834,10 @@ function renderCams(r){
     if(c.activated===true) badges.push('<span class="badge c">Activada</span>');
     if(c.dhcp) badges.push('<span class="badge">DHCP</span>');
     if(!c.ip) badges.push('<span class="badge o">IPv4 DESCONOCIDA</span>');
-    return '<div class="card cam"><div class="row"><h4 class="grow">'+esc(c.model||c.name||c.vendor||"Dispositivo")+'</h4><span class="mono">'+esc(c.ip||"sin IPv4")+'</span></div>'+
+    const bad=c.dup_ip||c.activated===false, warn=c.same_subnet===false||c.factory_ip||!c.ip;
+    const nm=[c.vendor,c.model||c.name].filter(Boolean).join(" · ")||"Dispositivo";
+    const ty=c.activated===false?'<span class="ty r">Inactiva</span>':'<span class="ty">'+devType(c)+'</span>';
+    return '<div class="dl" id="dl'+i+'"><div class="dlh" onclick="this.parentNode.classList.toggle(\'open\')"><span class="dot '+(bad?"bad":warn?"warn":"ok")+'"></span><span class="ip">'+esc(c.ip||"sin IPv4")+'</span><span class="nm">'+esc(nm)+'</span>'+ty+'<span class="chev">›</span></div><div class="dlb">'+
       '<div>'+badges.join("")+'</div>'+
       '<dl class="kv" style="margin-top:8px">'+(c.vendor?kv("Marca",c.vendor):"")+(c.name&&c.model?kv("Nombre",c.name):"")+(c.mac?kv("MAC",c.mac):"")+(c.serial?kv("Serie",c.serial):"")+
       (c.fw?kv("Firmware",c.fw):"")+(c.mask?kv("Máscara",c.mask):"")+(c.gateway?kv("Puerta enlace",c.gateway):"")+(c.http_port?kv("Puerto web",c.http_port):"")+
@@ -821,8 +849,8 @@ function renderCams(r){
       (c.ip?'<button class="btn cy sm" onclick="goCommission(\''+esc(c.ip)+'\')">Alta</button>':'')+
       (c.ip&&c.same_subnet!==false?'<button class="btn cy sm" onclick="goView(\''+esc(c.ip)+'\')">Vídeo</button>':'')+
       (c.ip?'<button class="btn sm" onclick="getStreams('+i+',this)">RTSP</button>':'')+
-      (c.ip?'<button class="btn sm" onclick="goPing(\''+esc(c.ip)+'\')">Ping</button>':'')+'</div><div id="st'+i+'"></div></div>';
-  }).join("");
+      (c.ip?'<button class="btn sm" onclick="goPing(\''+esc(c.ip)+'\')">Ping</button>':'')+'</div><div id="st'+i+'"></div></div></div>';
+  }).join("")+'</div>';
   $("#camlist").innerHTML=h;
 }
 async function getStreams(i,btn){
@@ -2320,6 +2348,9 @@ def _merge(results, d):
     for k, v in d.items():
         if k == "source":
             cur["source"] = sorted(set(cur["source"]) | set(v))
+        elif k == "activated":
+            if v is not None and cur.get(k) is None:
+                cur[k] = v
         elif v not in (None, "", []) and not cur.get(k):
             cur[k] = v
 
@@ -2348,7 +2379,14 @@ def _parse_dahua(data, src):
     if not info:
         return None
     v4 = info.get("IPv4Address") or {}
-    return {"source": ["Dahua"], "vendor": info.get("Vendor") or "Dahua",
+    # Init (como byInitStatus del SDK): bits 0-1 -> 1 = sin inicializar, 2 = inicializado, 0 = no aplica
+    act = None
+    try:
+        st = int(info.get("Init")) & 3
+        act = {1: False, 2: True}.get(st)
+    except (TypeError, ValueError):
+        pass
+    return {"source": ["Dahua"], "activated": act, "vendor": info.get("Vendor") or "Dahua",
             "ip": v4.get("IPAddress") or src, "mask": v4.get("SubnetMask", ""),
             "gateway": v4.get("DefaultGateway", ""), "dhcp": bool(v4.get("DhcpEnable")),
             "mac": norm_mac(info.get("Mac", "")), "model": info.get("DeviceType") or info.get("DeviceClass", ""),
@@ -3560,10 +3598,10 @@ def commission(ip, user="", pwd="", stream_url="", ping_count=30):
         checks.append(_chk("factory", "IP de fábrica", "warn", "%s es la IP por defecto de %s" % (ip, FACTORY_IPS[ip]),
                            "Cambia la IP antes de conectar otra cámara igual, o habrá conflicto."))
     if d.get("activated") is False:
-        checks.append(_chk("activ", "Activación Hikvision", "fail", "Cámara NO activada",
+        checks.append(_chk("activ", "Activación", "fail", "Cámara NO activada",
                            "Actívala desde el navegador (http://%s) poniendo una contraseña segura." % ip))
     elif d.get("activated") is True:
-        checks.append(_chk("activ", "Activación Hikvision", "ok", "Activada"))
+        checks.append(_chk("activ", "Activación", "ok", "Activada"))
 
     # Ping con carga (1000 bytes, 10 por segundo)
     rtts = []
@@ -3741,7 +3779,7 @@ def diagnose(ip=""):
                               ", ".join("%s (%s)" % (x["ip"], x["factory_ip"]) for x in fact[:6]),
                               "Cámbialas antes de añadir otra igual."))
         if noact:
-            steps.append(_chk("disc_act", "Hikvision sin activar", "fail", ", ".join(x["ip"] for x in noact),
+            steps.append(_chk("disc_act", "Cámaras sin activar", "fail", ", ".join(x["ip"] for x in noact),
                               "Actívalas desde el navegador o el grabador."))
     else:
         steps.append(_chk("disc", "Cámaras encontradas", "warn", "Ninguna respondió a ONVIF/SADP",

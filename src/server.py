@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.5"
+VERSION = "1.6"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -882,6 +882,9 @@ def _merge(results, d):
     for k, v in d.items():
         if k == "source":
             cur["source"] = sorted(set(cur["source"]) | set(v))
+        elif k == "activated":
+            if v is not None and cur.get(k) is None:
+                cur[k] = v
         elif v not in (None, "", []) and not cur.get(k):
             cur[k] = v
 
@@ -910,7 +913,14 @@ def _parse_dahua(data, src):
     if not info:
         return None
     v4 = info.get("IPv4Address") or {}
-    return {"source": ["Dahua"], "vendor": info.get("Vendor") or "Dahua",
+    # Init (como byInitStatus del SDK): bits 0-1 -> 1 = sin inicializar, 2 = inicializado, 0 = no aplica
+    act = None
+    try:
+        st = int(info.get("Init")) & 3
+        act = {1: False, 2: True}.get(st)
+    except (TypeError, ValueError):
+        pass
+    return {"source": ["Dahua"], "activated": act, "vendor": info.get("Vendor") or "Dahua",
             "ip": v4.get("IPAddress") or src, "mask": v4.get("SubnetMask", ""),
             "gateway": v4.get("DefaultGateway", ""), "dhcp": bool(v4.get("DhcpEnable")),
             "mac": norm_mac(info.get("Mac", "")), "model": info.get("DeviceType") or info.get("DeviceClass", ""),
@@ -2122,10 +2132,10 @@ def commission(ip, user="", pwd="", stream_url="", ping_count=30):
         checks.append(_chk("factory", "IP de fábrica", "warn", "%s es la IP por defecto de %s" % (ip, FACTORY_IPS[ip]),
                            "Cambia la IP antes de conectar otra cámara igual, o habrá conflicto."))
     if d.get("activated") is False:
-        checks.append(_chk("activ", "Activación Hikvision", "fail", "Cámara NO activada",
+        checks.append(_chk("activ", "Activación", "fail", "Cámara NO activada",
                            "Actívala desde el navegador (http://%s) poniendo una contraseña segura." % ip))
     elif d.get("activated") is True:
-        checks.append(_chk("activ", "Activación Hikvision", "ok", "Activada"))
+        checks.append(_chk("activ", "Activación", "ok", "Activada"))
 
     # Ping con carga (1000 bytes, 10 por segundo)
     rtts = []
@@ -2303,7 +2313,7 @@ def diagnose(ip=""):
                               ", ".join("%s (%s)" % (x["ip"], x["factory_ip"]) for x in fact[:6]),
                               "Cámbialas antes de añadir otra igual."))
         if noact:
-            steps.append(_chk("disc_act", "Hikvision sin activar", "fail", ", ".join(x["ip"] for x in noact),
+            steps.append(_chk("disc_act", "Cámaras sin activar", "fail", ", ".join(x["ip"] for x in noact),
                               "Actívalas desde el navegador o el grabador."))
     else:
         steps.append(_chk("disc", "Cámaras encontradas", "warn", "Ninguna respondió a ONVIF/SADP",
