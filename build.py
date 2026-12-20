@@ -25,7 +25,7 @@ if os.path.isdir(ld):
             fl[fn[:-4]] = "data:image/png;base64," + base64.b64encode(open(os.path.join(ld, fn), "rb").read()).decode()
 ui = ui.replace("__FAB_LOGOS__", json.dumps(fl))
 # fondo de hexágonos: si existe src/hex.(png|jpg|webp|svg) se usa tal cual; si no, un patrón suave
-hexbg, hexsz = None, "auto"
+hexbg, hexsz = None, "100% auto"
 for fn, mt in (("hex.png", "image/png"), ("hex.jpg", "image/jpeg"), ("hex.webp", "image/webp"), ("hex.svg", "image/svg+xml")):
     fp = os.path.join(here, "src", fn)
     if os.path.exists(fp):
