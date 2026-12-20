@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Genera pulseping.py (un solo archivo) a partir de src/server.py + src/ui.html."""
+import json, os, re, sys
+here = os.path.dirname(os.path.abspath(__file__))
+srv = open(os.path.join(here, "src", "server.py"), encoding="utf-8").read()
+ui = open(os.path.join(here, "src", "ui.html"), encoding="utf-8").read()
+ns = {}
+code = srv.split("# ---------------------------------------------------------------- interfaces")[0]
+exec(compile(code.replace('HTML = r"""__UI_HTML__"""', ''), "oui", "exec"), ns)
+# logo oficial: si existe src/logo.svg o src/logo.png se incrusta tal cual (sin modificar)
+import base64
+logo = ""
+for fn, mt in (("logo.svg", "image/svg+xml"), ("logo.png", "image/png"), ("logo.webp", "image/webp")):
+    fp = os.path.join(here, "src", fn)
+    if os.path.exists(fp):
+        logo = '<img src="data:%s;base64,%s" alt="Pulsar Vertex">' % (mt, base64.b64encode(open(fp, "rb").read()).decode())
+        break
+ui = ui.replace("__BRAND_LOGO__", logo)
+ui = ui.replace("__OUI_JSON__", json.dumps(ns["OUI"], ensure_ascii=False))
+assert '"""' not in ui
+uf = os.path.join(here, "src", "update_url.txt")
+upd = open(uf).read().strip() if os.path.exists(uf) else ""
+assert '"' not in upd
+srv = srv.replace("__UPDATE_URL__", upd)
+out = srv.replace("__UI_HTML__", ui)
+dst = os.path.join(here, "pulseping.py")
+open(dst, "w", encoding="utf-8").write(out)
+# versión demo (para ver la interfaz en un navegador sin Termux)
+open(os.path.join(here, "pulseping_demo.html"), "w", encoding="utf-8").write(
+    ui.replace("<head>", "<head><script>window.__PULSEPING_DEMO__=true</script>", 1).replace(
+        "<title>PulsePing</title>", "<title>PulsePing</title>\n<meta name=\"claude:search\" content=\"Demo interactiva de "
+        "PulsePing, herramienta para técnicos de CCTV en el móvil. Ping continuo a rangos de IP con 30 LEDs "
+        "naranja/azul, búsqueda de cámaras ONVIF y Hikvision, alta de cámaras con informe, diagnóstico de averías "
+        "y cambio de IP de la tarjeta de red. Similar a PingInfoView, en tema azul marino.\">", 1))
+print("OK ->", dst, len(out) // 1024, "KB")
