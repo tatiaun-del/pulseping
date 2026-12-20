@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.6"
+VERSION = "2.7"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -2559,6 +2559,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self._send(200, HTML.encode(), "text/html; charset=utf-8")
+            if u.path == "/icon.png" and ICON_B64 and not ICON_B64.startswith("__"):
+                return self._send(200, base64.b64decode(ICON_B64), "image/png")
             if u.path == "/api/info":
                 return self._send(200, api_info())
             if u.path == "/api/scan":
@@ -2719,12 +2721,37 @@ def update_apply():
                 msg="Actualizado a %s. Reiniciando…" % latest)
 
 
+ICON_B64 = "__ICON_B64__"
+
+
+def install_shortcut_icon():
+    """Termux:Widget usa ~/.shortcuts/icons/<nombre del atajo>.png como icono del acceso directo."""
+    if not ICON_B64 or ICON_B64.startswith("__"):
+        return
+    sc = os.path.expanduser("~/.shortcuts")
+    if not os.path.isdir(sc):
+        return
+    try:
+        data = base64.b64decode(ICON_B64)
+        names = [f for f in os.listdir(sc) if os.path.isfile(os.path.join(sc, f)) and "pulse" in f.lower()] or ["PulsePing"]
+        d = os.path.join(sc, "icons")
+        os.makedirs(d, exist_ok=True)
+        for n in names:
+            fp = os.path.join(d, os.path.splitext(n)[0] + ".png")
+            if not os.path.exists(fp) or open(fp, "rb").read() != data:
+                with open(fp, "wb") as f:
+                    f.write(data)
+    except (OSError, ValueError):
+        pass
+
+
 def main():
     ap = argparse.ArgumentParser(description="PulsePing (Termux)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--lan", action="store_true", help="escuchar en todas las interfaces (no solo el móvil)")
     ap.add_argument("--no-open", action="store_true", help="no abrir el navegador")
     a = ap.parse_args()
+    install_shortcut_icon()
     host = "0.0.0.0" if a.lan else "127.0.0.1"
     url = "http://127.0.0.1:%d" % a.port
 

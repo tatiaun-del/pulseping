@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.6"
+VERSION = "2.7"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -44,6 +44,9 @@ HTML = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071B37">
 <title>PulsePing</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="theme-color" content="#071B37">
 <style>
 :root{
   --navy:#071B37; --navy2:#0B2447; --card:#0E2A52; --line:#1B3B68; --line2:#24497D;
@@ -55,6 +58,8 @@ HTML = r"""<!DOCTYPE html>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--navy);color:var(--text);font:15px/1.4 var(--body)}
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+body{background:transparent}
+html{min-height:100%;background-color:var(--navy);background-image:radial-gradient(120% 80% at 50% 0%,rgba(73,208,255,.07),transparent 60%),url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSIxMDAiIHZpZXdCb3g9IjAgMCA1NiAxMDAiPjxwYXRoIGQ9Ik0yOCA2NkwwIDUwTDAgMTZMMjggMEw1NiAxNkw1NiA1MEwyOCA2NkwyOCAxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ5RDBGRiIgc3Ryb2tlLW9wYWNpdHk9Ii4wNyIgc3Ryb2tlLXdpZHRoPSIxIi8+PHBhdGggZD0iTTI4IDBMMjggMzRMMCA1MEwwIDg0TDI4IDEwMEw1NiA4NEw1NiA1MEwyOCAzNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDlEMEZGIiBzdHJva2Utb3BhY2l0eT0iLjA0NSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9zdmc+");background-size:auto,56px 100px;background-attachment:fixed,fixed}
 h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:.01em}
 h2{font-size:17px;font-weight:700}
 h3{font-size:14px;font-weight:700;color:var(--silver);text-transform:uppercase;letter-spacing:.06em}
@@ -4109,6 +4114,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self._send(200, HTML.encode(), "text/html; charset=utf-8")
+            if u.path == "/icon.png" and ICON_B64 and not ICON_B64.startswith("__"):
+                return self._send(200, base64.b64decode(ICON_B64), "image/png")
             if u.path == "/api/info":
                 return self._send(200, api_info())
             if u.path == "/api/scan":
@@ -4269,12 +4276,37 @@ def update_apply():
                 msg="Actualizado a %s. Reiniciando…" % latest)
 
 
+ICON_B64 = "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"
+
+
+def install_shortcut_icon():
+    """Termux:Widget usa ~/.shortcuts/icons/<nombre del atajo>.png como icono del acceso directo."""
+    if not ICON_B64 or ICON_B64.startswith("__"):
+        return
+    sc = os.path.expanduser("~/.shortcuts")
+    if not os.path.isdir(sc):
+        return
+    try:
+        data = base64.b64decode(ICON_B64)
+        names = [f for f in os.listdir(sc) if os.path.isfile(os.path.join(sc, f)) and "pulse" in f.lower()] or ["PulsePing"]
+        d = os.path.join(sc, "icons")
+        os.makedirs(d, exist_ok=True)
+        for n in names:
+            fp = os.path.join(d, os.path.splitext(n)[0] + ".png")
+            if not os.path.exists(fp) or open(fp, "rb").read() != data:
+                with open(fp, "wb") as f:
+                    f.write(data)
+    except (OSError, ValueError):
+        pass
+
+
 def main():
     ap = argparse.ArgumentParser(description="PulsePing (Termux)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--lan", action="store_true", help="escuchar en todas las interfaces (no solo el móvil)")
     ap.add_argument("--no-open", action="store_true", help="no abrir el navegador")
     a = ap.parse_args()
+    install_shortcut_icon()
     host = "0.0.0.0" if a.lan else "127.0.0.1"
     url = "http://127.0.0.1:%d" % a.port
 

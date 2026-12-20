@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071B37">
 <title>PulsePing</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="theme-color" content="#071B37">
 <style>
 :root{
   --navy:#071B37; --navy2:#0B2447; --card:#0E2A52; --line:#1B3B68; --line2:#24497D;
@@ -16,6 +19,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--navy);color:var(--text);font:15px/1.4 var(--body)}
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+body{background:transparent}
+html{min-height:100%;background-color:var(--navy);background-image:radial-gradient(120% 80% at 50% 0%,rgba(73,208,255,.07),transparent 60%),url("__HEX_BG__");background-size:auto,__HEX_SIZE__;background-attachment:fixed,fixed}
 h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:.01em}
 h2{font-size:17px;font-weight:700}
 h3{font-size:14px;font-weight:700;color:var(--silver);text-transform:uppercase;letter-spacing:.06em}

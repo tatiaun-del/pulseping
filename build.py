@@ -24,6 +24,20 @@ if os.path.isdir(ld):
         if fn.endswith(".png"):
             fl[fn[:-4]] = "data:image/png;base64," + base64.b64encode(open(os.path.join(ld, fn), "rb").read()).decode()
 ui = ui.replace("__FAB_LOGOS__", json.dumps(fl))
+# fondo de hexágonos: si existe src/hex.(png|jpg|webp|svg) se usa tal cual; si no, un patrón suave
+hexbg, hexsz = None, "auto"
+for fn, mt in (("hex.png", "image/png"), ("hex.jpg", "image/jpeg"), ("hex.webp", "image/webp"), ("hex.svg", "image/svg+xml")):
+    fp = os.path.join(here, "src", fn)
+    if os.path.exists(fp):
+        hexbg = "data:%s;base64,%s" % (mt, base64.b64encode(open(fp, "rb").read()).decode())
+        break
+if not hexbg:
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="100" viewBox="0 0 56 100">'
+           '<path d="M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100" fill="none" stroke="#49D0FF" stroke-opacity=".07" stroke-width="1"/>'
+           '<path d="M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34" fill="none" stroke="#49D0FF" stroke-opacity=".045" stroke-width="1"/></svg>')
+    hexbg = "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+    hexsz = "56px 100px"
+ui = ui.replace("__HEX_BG__", hexbg).replace("__HEX_SIZE__", hexsz)
 # traducción al inglés
 jf = os.path.join(here, "src", "i18n_en.json")
 ui = ui.replace("__I18N_EN__", json.dumps(json.load(open(jf, encoding="utf-8")), ensure_ascii=False) if os.path.exists(jf) else "{}")
@@ -36,6 +50,8 @@ uf = os.path.join(here, "src", "update_url.txt")
 upd = open(uf).read().strip() if os.path.exists(uf) else ""
 assert '"' not in upd
 srv = srv.replace("__UPDATE_URL__", upd)
+icf = os.path.join(here, "src", "icon.png")
+srv = srv.replace('"__ICON_B64__"', '"%s"' % (base64.b64encode(open(icf, "rb").read()).decode() if os.path.exists(icf) else ""))
 out = srv.replace("__UI_HTML__", ui)
 dst = os.path.join(here, "pulseping.py")
 open(dst, "w", encoding="utf-8").write(out)
