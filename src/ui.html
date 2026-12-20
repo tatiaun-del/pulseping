@@ -1290,17 +1290,16 @@ function vVLC(id){ const c=VCAMS.find(x=>x.id===id); if(c) openVLC(withCreds(c.m
 let UPD=null;
 async function checkUpdate(manual){
   const b=$("#updbtn"); if(manual) busy(b,true," Buscando…");
-  try{
-    UPD=await api("/api/update/check");
-    $("#updver").textContent="v"+UPD.current;
-    if(UPD.available){
-      $("#updmsg").innerHTML='Hay una versión nueva: <b class="on-c">'+esc(UPD.latest)+'</b> (tienes la '+esc(UPD.current)+').';
-      b.textContent="Actualizar a "+UPD.latest; b.className="btn pri"; b.style.width="100%"; b.onclick=applyUpdate;
-      if(!manual) $("#updbar").hidden=false;
-    } else if(manual){ $("#updmsg").textContent="Tienes la última versión ("+UPD.current+")."; }
-    LS.set("updchk",Date.now());
-  }catch(e){ if(manual) $("#updmsg").textContent=e.message; }
+  let r=null, err=null;
+  try{ r=await api("/api/update/check"); }catch(e){ err=e; }
   if(manual) busy(b,false);
+  if(err){ if(manual) $("#updmsg").textContent=err.message; return; }
+  UPD=r; $("#updver").textContent="v"+UPD.current; LS.set("updchk",Date.now());
+  if(UPD.available){
+    $("#updmsg").innerHTML='Hay una versión nueva: <b class="on-c">'+esc(UPD.latest)+'</b> (tienes la '+esc(UPD.current)+').';
+    b.textContent="Descargar e instalar "+UPD.latest; b.className="btn pri"; b.style.width="100%"; b.onclick=applyUpdate;
+    if(!manual) $("#updbar").hidden=false;
+  } else if(manual){ $("#updmsg").textContent="Tienes la última versión ("+UPD.current+")."; }
 }
 async function applyUpdate(){
   const b=$("#updbtn"); busy(b,true," Descargando…");
