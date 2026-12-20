@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.8"
+VERSION = "1.9"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -217,7 +217,7 @@ nav button.on{color:var(--orange)}
 .dl{border-top:1px solid var(--line)} .dl:first-child{border-top:0}
 .dlh{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;min-height:44px}
 .dlh .dot{flex:none}
-.dlh .ip{font-family:var(--mono,monospace);font-size:13px;flex:none;min-width:104px}
+.dlh .ip{font-family:var(--mono,monospace);font-size:13px;flex:none;min-width:98px}
 .dlh .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--silver)}
 .dlh .ty{flex:none;font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--silver);text-transform:uppercase;letter-spacing:.04em}
 .dlh .ty.r,.dlh .ty.g{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;border:0;letter-spacing:.05em}
@@ -228,6 +228,7 @@ nav button.on{color:var(--orange)}
 .dlh .ty.g::before{animation-delay:1.2s}
 @keyframes sonar{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.55,1.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dlh .ty.g::after,.dlh .ty.g::before{animation:none}}
+.dlh .iso{flex:none;width:30px;height:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .dlh .chev{flex:none;opacity:.5;transition:transform .15s}
 .dl.open .chev{transform:rotate(90deg)}
 .dlb{display:none;padding:0 12px 12px}
@@ -370,7 +371,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
       <button class="btn pri" id="discbtn" onclick="discoverCams()">Buscar</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <div class="seg grow" id="camflt"><button class="on" data-f="all">Todas</button><button data-f="other">Otra red</button><button data-f="prob">Problemas</button></div>
+      <div class="seg grow" id="camflt"><button class="on" data-f="cam">Todas</button><button data-f="other">Otra red</button><button data-f="prob">Problemas</button></div>
       <button class="btn sm" id="deepbtn" onclick="deepSweep()" title="Barrido profundo (root)">Profundo</button>
     </div>
   </div>
@@ -807,7 +808,7 @@ function stamp(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.g
 function download(name, text, type){ const b=new Blob(["\ufeff"+text],{type:type||"text/csv;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 
 /* ---------------- Cámaras ---------------- */
-let CAMS=[], CAMR=null, camF="all";
+let CAMS=[], CAMR=null, camF="cam";
 $$("#camflt button").forEach(b=>b.onclick=()=>{camF=b.dataset.f; $$("#camflt button").forEach(x=>x.classList.toggle("on",x===b)); renderCams(CAMR);});
 async function discoverCams(){
   const b=$("#discbtn"); busy(b,true," Buscando…");
@@ -828,28 +829,33 @@ async function deepSweep(){
   }catch(e){ toast(e.message); }
   busy(b,false);
 }
+const CAMVEND=/HIKVISION|DAHUA|UNIVIEW|UNV|HANWHA|WISENET|SAMSUNG TECHWIN|AXIS|BOSCH|MILESIGHT|TVT|TIANDY|XIONGMAI|XMEYE|VIVOTEK|REOLINK|EZVIZ|IMOU|MOBOTIX|PELCO|AVIGILON|HONEYWELL|LOREX|SWANN|ANNKE|UNIFI PROTECT|AMCREST|FOSCAM|GEOVISION|IDIS|PROVISION|ACTI|SUNELL|KEDACOM|UNIARCH|HILOOK|ZKTECO/;
 function devType(c){
   const t=((c.model||"")+" "+(c.name||"")+" "+(c.server||"")).toUpperCase();
   if(/NVR|DVR|XVR|HVR|RECORDER|GRABADOR|DS-7|DS-9|DHI-NVR|IVSS/.test(t)) return "Grabador";
-  if(/ROUTER|GATEWAY|SWITCH|AP\b|ACCESS POINT|TP-LINK|NETGEAR|UBIQUITI|MIKROTIK|FRITZ|LIVEBOX|HGU|ONT/.test(t)) return "Red";
+  if(/ROUTER|GATEWAY|SWITCH|\bAP\b|ACCESS POINT|TP-LINK|NETGEAR|MIKROTIK|FRITZ|LIVEBOX|\bHGU\b|\bONT\b|MODEM/.test(t)) return "Red";
   if(/PRINTER|IMPRES/.test(t)) return "Impresora";
-  if(/TV|CHROMECAST|ROKU|SONOS/.test(t)) return "Multimedia";
+  if(/\bTV\b|CHROMECAST|ROKU|SONOS/.test(t)) return "Multimedia";
   if((c.source||[]).some(x=>/SADP|Dahua|ONVIF|XMeye|RTSP/i.test(x))||/IPC|CAM|DS-2C|DH-IPC|IPC-/.test(t)) return "Cámara";
+  if(CAMVEND.test(((c.vendor||"")+" "+t).toUpperCase())) return "Cámara";
   return "Equipo";
 }
+const ICO_CAM='<svg class="iso" viewBox="0 0 28 26" aria-hidden="true"><ellipse cx="18" cy="22.5" rx="4.5" ry="1.8" fill="#3E6A86"/><path d="M18 11v11" stroke="#7FC6DA" stroke-width="2" stroke-linecap="round"/><path d="M5 8 17 2l7 3.5-12 6z" fill="#C9ECF7"/><path d="M5 8l7 3.5v6L5 14z" fill="#5E93B0"/><path d="M12 11.5 24 5.5v6l-12 6z" fill="#8FCDE2"/><ellipse cx="8.5" cy="12.8" rx="2.1" ry="2.5" fill="#071B37" stroke="#49D0FF" stroke-width="1"/><circle cx="8.1" cy="12.3" r=".6" fill="#49D0FF"/></svg>';
+const ICO_NVR='<svg class="iso" viewBox="0 0 28 26" aria-hidden="true"><path d="M14 5l12 6-12 6-12-6z" fill="#C9ECF7"/><path d="M2 11l12 6v5L2 16z" fill="#5E93B0"/><path d="M14 17l12-6v5l-12 6z" fill="#8FCDE2"/><circle cx="17" cy="18" r=".9" fill="#2ECC71"/><circle cx="19.5" cy="16.8" r=".9" fill="#49D0FF"/><circle cx="22" cy="15.6" r=".9" fill="#FFA600"/><path d="M6 10.5l8 4 8-4" stroke="#7FC6DA" stroke-width=".6" fill="none"/></svg>';
 function renderCams(r){
   if(!r) return;
   if(!CAMS.length){ $("#camlist").innerHTML='<div class="card empty">No ha respondido ningún equipo.<br>Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.'+(r&&r.errors&&r.errors.length?'<br><span class="small">'+esc(r.errors.join(" · "))+'</span>':'')+'</div>'; return; }
-  const dups=CAMS.filter(c=>c.dup_ip).length;
-  let h='<div class="card"><div class="row"><span class="grow">Mi red: <b class="mono">'+esc(r.my_net||"sin IP")+'</b></span><span class="small mute">'+CAMS.length+' equipos</span></div>';
+  const isCam=c=>{const t=devType(c); return t==="Cámara"||t==="Grabador";};
+  const dups=CAMS.filter(c=>c.dup_ip&&isCam(c)).length;
+  let h='<div class="card"><div class="row"><span class="grow">Mi red: <b class="mono">'+esc(r.my_net||"sin IP")+'</b></span><span class="small mute">'+CAMS.filter(isCam).length+' cámaras/grabadores</span></div>';
   if(r.other_nets&&r.other_nets.length){
     h+='<div class="chips onets" style="margin-top:6px;flex-wrap:wrap;align-items:center"><span class="small mute">Otras redes:</span>'+
       r.other_nets.map(n=>{const pr=n.split("/")[0].split(".").slice(0,3).join(".")+".";return '<span class="chip on" onclick="netSheet(\''+esc(pr)+'\')">'+esc(n)+' →</span>';}).join("")+'</div>';
   }
   if(dups) h+='<div class="small" style="margin-top:8px;color:var(--red)">Hay IP duplicadas.</div>';
   h+='</div>';
-  const list=CAMS.map((c,i)=>[c,i]).filter(([c])=>camF==="all"||(camF==="other"?c.same_subnet===false:(c.dup_ip||c.activated===false||c.same_subnet===false||c.factory_ip)));
-  if(!list.length) h+='<div class="card empty">Ningún equipo en este filtro.</div>';
+  const list=CAMS.map((c,i)=>[c,i]).filter(([c])=>isCam(c)&&(camF==="cam"||(camF==="other"?c.same_subnet===false:(c.dup_ip||c.activated===false||c.same_subnet===false||c.factory_ip))));
+  if(!list.length) h+='<div class="card empty">'+(camF==="cam"?"No se ha encontrado ninguna cámara ni grabador.":"Ninguna cámara en este filtro.")+'</div>';
   if(list.length) h+='<div class="card dlist">'+list.map(([c,i])=>{
     const badges=[];
     (c.source||[]).forEach(s=>badges.push('<span class="badge">'+esc(s)+'</span>'));
@@ -861,9 +867,9 @@ function renderCams(r){
     if(c.dhcp) badges.push('<span class="badge">DHCP</span>');
     if(!c.ip) badges.push('<span class="badge o">IPv4 DESCONOCIDA</span>');
     const bad=c.dup_ip||c.activated===false, warn=c.same_subnet===false||c.factory_ip||!c.ip;
-    const nm=[c.vendor,c.model||c.name].filter(Boolean).join(" · ")||"Dispositivo";
-    const ty=(c.activated===false?'<span class="ty r">Inactiva</span>':c.activated===true?'<span class="ty g">Activa</span>':'')+'<span class="ty">'+devType(c)+'</span>';
-    return '<div class="dl" id="dl'+i+'"><div class="dlh" onclick="this.parentNode.classList.toggle(\'open\')"><span class="dot '+(bad?"bad":warn?"warn":"ok")+'"></span><span class="ip">'+esc(c.ip||"sin IPv4")+'</span><span class="nm">'+esc(nm)+'</span>'+ty+'<span class="chev">›</span></div><div class="dlb">'+
+    const nm=c.model||c.name||c.vendor||"Dispositivo";
+    const ty=(c.activated===false?'<span class="ty r">Inactiva</span>':c.activated===true?'<span class="ty g">Activa</span>':'')+'';
+    return '<div class="dl" id="dl'+i+'"><div class="dlh" onclick="this.parentNode.classList.toggle(\'open\')"><span class="dot '+(bad?"bad":warn?"warn":"ok")+'"></span>'+(devType(c)==="Grabador"?ICO_NVR:ICO_CAM)+'<span class="ip">'+esc(c.ip||"sin IPv4")+'</span><span class="nm">'+esc(nm)+'</span>'+ty+'<span class="chev">›</span></div><div class="dlb">'+
       '<div>'+badges.join("")+'</div>'+
       '<dl class="kv" style="margin-top:8px">'+(c.vendor?kv("Marca",c.vendor):"")+(c.name&&c.model?kv("Nombre",c.name):"")+(c.mac?kv("MAC",c.mac):"")+(c.serial?kv("Serie",c.serial):"")+
       (c.fw?kv("Firmware",c.fw):"")+(c.mask?kv("Máscara",c.mask):"")+(c.gateway?kv("Puerta enlace",c.gateway):"")+(c.http_port?kv("Puerto web",c.http_port):"")+
