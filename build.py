@@ -16,6 +16,14 @@ for fn, mt in (("logo.svg", "image/svg+xml"), ("logo.png", "image/png"), ("logo.
         logo = '<img src="data:%s;base64,%s" alt="Pulsar Vertex">' % (mt, base64.b64encode(open(fp, "rb").read()).decode())
         break
 ui = ui.replace("__BRAND_LOGO__", logo)
+# logos de fabricantes (favicons oficiales de sus webs) para la lista de Fábrica
+fl = {}
+ld = os.path.join(here, "src", "logos")
+if os.path.isdir(ld):
+    for fn in sorted(os.listdir(ld)):
+        if fn.endswith(".png"):
+            fl[fn[:-4]] = "data:image/png;base64," + base64.b64encode(open(os.path.join(ld, fn), "rb").read()).decode()
+ui = ui.replace("__FAB_LOGOS__", json.dumps(fl))
 ui = ui.replace("__OUI_JSON__", json.dumps(ns["OUI"], ensure_ascii=False))
 assert '"""' not in ui
 uf = os.path.join(here, "src", "update_url.txt")

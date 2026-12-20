@@ -181,7 +181,14 @@ nav button.on{color:var(--orange)}
 .dlh .ip{font-family:var(--mono,monospace);font-size:13px;flex:none;min-width:104px}
 .dlh .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--silver)}
 .dlh .ty{flex:none;font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--silver);text-transform:uppercase;letter-spacing:.04em}
-.dlh .ty.r{border-color:var(--red);color:var(--red)}
+.dlh .ty.r,.dlh .ty.g{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;border:0;letter-spacing:.05em}
+.dlh .ty.r{background:var(--red);color:#fff;box-shadow:0 0 0 1px rgba(255,90,95,.5),0 0 12px rgba(255,90,95,.55)}
+.dlh .ty.g{background:#2ECC71;color:#06221A;box-shadow:0 0 0 1px rgba(46,204,113,.5),0 0 12px rgba(46,204,113,.45)}
+.dlh .ty.g{position:relative}
+.dlh .ty.g::after,.dlh .ty.g::before{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #2ECC71;opacity:0;pointer-events:none;animation:sonar 2.4s cubic-bezier(.2,.6,.35,1) infinite}
+.dlh .ty.g::before{animation-delay:1.2s}
+@keyframes sonar{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.55,1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dlh .ty.g::after,.dlh .ty.g::before{animation:none}}
 .dlh .chev{flex:none;opacity:.5;transition:transform .15s}
 .dl.open .chev{transform:rotate(90deg)}
 .dlb{display:none;padding:0 12px 12px}
@@ -246,6 +253,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 .stats b{font-size:15px}
 .fab{display:grid;grid-template-columns:34px 1fr auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
 .fab .mk{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-weight:800;font-size:13px;color:#fff}
+.fab .mk.lg{background:#fff;padding:4px} .fab .mk.lg img{width:100%;height:100%;object-fit:contain;border-radius:4px}
 .fab b{font-family:var(--head);font-size:14px}
 .fab .ip{font-family:var(--mono);font-size:13px;color:var(--orange)}
 .fab .cr{font-size:12px;color:var(--silver)}
@@ -810,12 +818,12 @@ function renderCams(r){
     if(c.same_subnet===false) badges.push('<span class="badge o">OTRA SUBRED</span>');
     if(c.factory_ip) badges.push('<span class="badge o">IP DE FÁBRICA</span>');
     if(c.activated===false) badges.push('<span class="badge r">SIN ACTIVAR</span>');
-    if(c.activated===true) badges.push('<span class="badge c">Activada</span>');
+    if(c.activated===true) badges.push('<span class="badge" style="border-color:#2ecc71;color:#2ecc71">ACTIVADA</span>');
     if(c.dhcp) badges.push('<span class="badge">DHCP</span>');
     if(!c.ip) badges.push('<span class="badge o">IPv4 DESCONOCIDA</span>');
     const bad=c.dup_ip||c.activated===false, warn=c.same_subnet===false||c.factory_ip||!c.ip;
     const nm=[c.vendor,c.model||c.name].filter(Boolean).join(" · ")||"Dispositivo";
-    const ty=c.activated===false?'<span class="ty r">Inactiva</span>':'<span class="ty">'+devType(c)+'</span>';
+    const ty=(c.activated===false?'<span class="ty r">Inactiva</span>':c.activated===true?'<span class="ty g">Activa</span>':'')+'<span class="ty">'+devType(c)+'</span>';
     return '<div class="dl" id="dl'+i+'"><div class="dlh" onclick="this.parentNode.classList.toggle(\'open\')"><span class="dot '+(bad?"bad":warn?"warn":"ok")+'"></span><span class="ip">'+esc(c.ip||"sin IPv4")+'</span><span class="nm">'+esc(nm)+'</span>'+ty+'<span class="chev">›</span></div><div class="dlb">'+
       '<div>'+badges.join("")+'</div>'+
       '<dl class="kv" style="margin-top:8px">'+(c.vendor?kv("Marca",c.vendor):"")+(c.name&&c.model?kv("Nombre",c.name):"")+(c.mac?kv("MAC",c.mac):"")+(c.serial?kv("Serie",c.serial):"")+
@@ -1308,12 +1316,14 @@ const FAB=[
   {n:"Pelco",c:"#0072CE",ip:"",u:"admin",p:"admin (Sarix nuevas: se crea)",pt:"80 · 554",nt:"DHCP."},
   {n:"Grandstream",c:"#0066A1",ip:"",u:"admin",p:"admin",pt:"80 · 554",nt:"DHCP."},
 ];
+const FABLOGO=__FAB_LOGOS__;
 function renderFab(){
   const q=(val("fabq")||"").toLowerCase();
   $("#fablist").innerHTML='<div class="card" style="padding:2px 10px">'+FAB.filter(f=>!q||f.n.toLowerCase().includes(q)).map(f=>{
     const ini=f.n.replace(/[^A-Za-z ]/g,"").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
     const pre=f.ip?f.ip.split(".").slice(0,3).join(".")+".":"";
-    return '<div class="fab"><span class="mk" style="background:'+f.c+'">'+ini+'</span>'+
+    const lg=FABLOGO[f.n.toLowerCase().replace(/[^a-z].*$/,"")];
+    return '<div class="fab">'+(lg?'<span class="mk lg"><img src="'+lg+'" alt=""></span>':'<span class="mk" style="background:'+f.c+'">'+ini+'</span>')+
       '<div><b>'+esc(f.n)+'</b><div><span class="ip">'+(f.ip?esc(f.ip):'DHCP')+'</span> <span class="cr">· '+esc(f.u)+' / '+esc(f.p)+'</span></div></div>'+
       '<div class="ac">'+(f.ip?'<button class="btn sm" onclick="fabPing(\''+pre+'\')" title="Ver su red en PulsePing">Ping</button><button class="btn sm cy" onclick="netSheet(\''+pre+'\')" title="Poner una IP de su red en el móvil">Entrar</button>':'')+'</div>'+
       '<div class="nt">Puertos '+esc(f.pt)+'. '+esc(f.nt)+'</div></div>';
