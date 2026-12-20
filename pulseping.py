@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "3.2"
+VERSION = "3.3"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -361,6 +361,15 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 .trevl i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--silver)}
 .trevl i.r{background:var(--red)}.trevl i.o{background:var(--orange)}
 .trevl .mono{color:var(--mute);flex:none}
+
+.nd dl.kv{margin:0}.nd .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.nd .pchip{font:600 11.5px var(--mono);padding:3px 8px;border-radius:7px;border:1px solid var(--line2);color:var(--silver);background:rgba(7,27,55,.6)}
+.nd .pchip b{color:var(--cyan);font-weight:700;margin-left:4px}
+.nd .pchip.on{border-color:rgba(46,204,113,.55);color:#2ECC71}
+.ndg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ndg label{display:block;font-size:11.5px;color:var(--mute);margin:0 0 3px 2px}
+.ndg input{width:100%;box-sizing:border-box;font-family:var(--mono)}
+.ndok{border:1px solid rgba(46,204,113,.55);background:rgba(46,204,113,.08);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -952,7 +961,8 @@ function renderCams(r){
       (c.ip&&c.same_subnet!==false&&/Cámara|Grabador|Videoportero/.test(dty)?'<button class="btn cy sm" onclick="goView(\''+esc(c.ip)+'\')">Vídeo</button>':'')+
       (c.ip?'<button class="btn sm" onclick="getStreams('+i+',this)">RTSP</button>':'')+
       (c.ip?'<button class="btn sm" onclick="goPing(\''+esc(c.ip)+'\')">Ping</button>':'')+
-      (c.ip?'<button class="btn cy sm" onclick="trafficOpen('+i+')">Tráfico</button>':'')+'</div><div id="st'+i+'"></div></div></div>';
+      (c.ip?'<button class="btn cy sm" onclick="trafficOpen('+i+')">Tráfico</button>':'')+
+      (c.ip?'<button class="btn cy sm" onclick="netDevOpen('+i+')">Red / IP</button>':'')+'</div><div id="st'+i+'"></div></div></div>';
   }).join("")+'</div>';
   $("#camlist").innerHTML=h;
 }
@@ -1211,6 +1221,67 @@ function trafficCSV(){
 }
 window.addEventListener("resize",()=>{ if($("#trmain")) renderTraffic(); });
 
+
+/* ---------------- Red del equipo: leer y cambiar IP ---------------- */
+const ND={dev:null,cur:null};
+function netDevOpen(i){
+  const c=CAMS[i]; ND.dev=c; ND.cur=null;
+  const pu=val("cuser")||"admin", pp=$("#cpass").value;
+  openSheet('<div class="nd"><h2>Red del equipo · <span class="mono">'+esc(c.ip)+'</span></h2><div class="small mute">'+esc([devType(c),c.model||c.name||c.vendor].filter(Boolean).join(" · "))+'</div>'+
+    (c.activated===false?'<div class="warnbox" style="margin-top:10px">Equipo <b>sin activar</b>: no tiene contraseña todavía. Actívalo primero (SADP / Hik‑Partner Pro / ConfigTool) y después podrás leer y cambiar su red.</div>':'')+
+    (c.same_subnet===false?'<div class="warnbox" style="margin-top:10px">Está en otra red ('+esc(c.net||c.ip)+'). Para leer o cambiar su configuración, primero pon el móvil en su red.<button class="btn sm pri" style="margin-top:8px;width:100%" onclick="netSheet(\''+esc(c.ip.split(".").slice(0,3).join(".")+".")+'\')">Entrar en su red</button></div>':'')+
+    '<div class="row" style="gap:8px;margin-top:10px"><input type="text" id="nduser" value="'+esc(pu)+'" placeholder="Usuario" aria-label="Usuario" autocapitalize="off" style="flex:1;min-width:0"><input type="password" id="ndpass" value="'+esc(pp)+'" placeholder="Contraseña" aria-label="Contraseña" style="flex:1;min-width:0"><button class="btn sm cy" id="ndread" onclick="netDevRead()">Leer</button></div>'+
+    '<div id="ndcur" class="trpanel"><div class="small mute">Leyendo…</div></div>'+
+    '<div class="trpanel"><div class="trpt"><b>Cambiar IP</b><span class="small mute">IP fija</span></div>'+
+    '<div class="ndg"><div style="grid-column:1/3"><label>IP nueva</label><input type="text" inputmode="decimal" id="ndip" value="'+esc(c.ip)+'"></div>'+
+    '<div><label>Máscara</label><input type="text" inputmode="decimal" id="ndmask" value="'+esc(c.mask||"255.255.255.0")+'"></div>'+
+    '<div><label>Puerta de enlace</label><input type="text" inputmode="decimal" id="ndgw" value="'+esc(c.gateway||"")+'"></div></div>'+
+    '<button class="btn pri" id="ndapply" style="width:100%;margin-top:10px" onclick="netDevApply()">Aplicar cambio de IP</button>'+
+    '<div id="ndres"></div></div>'+
+    '<button class="btn" style="width:100%;margin-top:10px" onclick="closeSheet()">Cerrar</button></div>');
+  netDevRead();
+}
+async function netDevRead(){
+  const c=ND.dev; if(!c) return; const b=$("#ndread"); busy(b,true);
+  let r; try{ r=await api("/api/getnet",{ip:c.ip,user:val("nduser"),pass:$("#ndpass").value,port:c.http_port||""}); }catch(e){ $("#ndcur").innerHTML='<div class="warnbox">'+esc(e.message)+'</div>'; busy(b,false); return; }
+  busy(b,false); ND.cur=r;
+  const yn=v=>v===true?"Sí (DHCP)":v===false?"No (IP fija)":"—";
+  const pc=Object.entries(r.ports||{}).map(([k,v])=>'<span class="pchip">'+esc(k)+'<b>'+v+'</b></span>').join("");
+  const po=(r.open_ports||[]).map(o=>'<span class="pchip on">'+o.port+(o.service?' · '+esc(o.service.split(" (")[0]):'')+'</span>').join("");
+  let h='<div class="trpt"><b>Configuración actual</b><span class="small mute">'+esc(r.source||"")+'</span></div>'+
+    '<dl class="kv">'+kv("IP",r.ip||"—")+kv("Máscara",r.mask||"—")+kv("Puerta de enlace",r.gateway||"—")+kv("Direccionamiento",yn(r.dhcp))+
+    ((r.dns||[]).length?kv("DNS",r.dns.join(", ")):"")+(r.mac?kv("MAC",r.mac):"")+'</dl>'+
+    '<div class="small mute" style="margin-top:8px">Puertos configurados</div><div class="chips">'+(pc||'<span class="small mute">— (necesita usuario y contraseña)</span>')+'</div>'+
+    '<div class="small mute" style="margin-top:8px">Puertos abiertos ahora</div><div class="chips">'+(po||'<span class="small mute">ninguno de los habituales</span>')+'</div>';
+  if(r.error) h+='<div class="warnbox" style="margin:10px 0 0">'+esc(r.error)+'</div>';
+  $("#ndcur").innerHTML=h;
+  if(r.ip&&$("#ndip").value===ND.dev.ip) $("#ndip").value=r.ip;
+  if(r.mask) $("#ndmask").value=r.mask;
+  if(r.gateway) $("#ndgw").value=r.gateway;
+}
+async function netDevApply(){
+  const c=ND.dev; if(!c) return;
+  const nip=val("ndip").trim(), mk=val("ndmask").trim(), gw=val("ndgw").trim();
+  if(!nip||!mk){ toast("Pon la IP y la máscara"); return; }
+  if(!confirm("¿Cambiar la IP de "+c.ip+" a "+nip+" / "+mk+(gw?" (puerta de enlace "+gw+")":"")+"?\n\nEl equipo dejará de responder en la IP actual.")) return;
+  const b=$("#ndapply"); busy(b,true," Aplicando…"); $("#ndres").innerHTML="";
+  let r; try{ r=await api("/api/setip",{ip:c.ip,user:val("nduser"),pass:$("#ndpass").value,new_ip:nip,mask:mk,gateway:gw,port:c.http_port||""}); }
+  catch(e){ r={ok:false,error:e.message}; }
+  busy(b,false);
+  if(!r.ok){ $("#ndres").innerHTML='<div class="warnbox" style="margin:10px 0 0">'+esc(r.error||"Error")+'</div>'; return; }
+  const my=(INFO&&netIf()&&netIf().ip)||"", pre=(netIf()&&netIf().prefix)||24;
+  const sameNet=my&&ipInNet(nip,my,pre);
+  let h='<div class="ndok"><b>IP cambiada</b> a <b class="mono">'+esc(nip)+'</b> por '+esc(r.method)+'.'+
+    (r.note?'<div class="small" style="margin-top:6px">'+esc(r.note)+'</div>':'')+
+    (r.reachable?'<div class="small" style="margin-top:6px;color:#2ECC71">Ya responde en la IP nueva.</div>':
+      sameNet?'<div class="small mute" style="margin-top:6px">Aún no responde: puede tardar unos segundos (o reiniciarse).</div>':
+      '<div class="small" style="margin-top:6px">La IP nueva está en otra red que el móvil: para comprobarla, pon el móvil en esa red.</div>')+'</div>'+
+    '<div class="row" style="gap:8px;margin-top:8px">'+(!sameNet?'<button class="btn sm pri" style="flex:1" onclick="netSheet(\''+esc(nip.split(".").slice(0,3).join(".")+".")+'\')">Entrar en su red</button>':'')+
+    '<button class="btn sm" style="flex:1" onclick="closeSheet();discoverCams()">Volver a buscar</button></div>';
+  $("#ndres").innerHTML=h;
+  c.ip=nip; c.mask=mk; c.gateway=gw||c.gateway;
+}
+function ipInNet(a,b,pre){ const n=x=>x.split(".").reduce((s,o)=>s*256+(+o),0); const m=pre?(0xFFFFFFFF<<(32-pre))>>>0:0; return ((n(a)&m)>>>0)===((n(b)&m)>>>0); }
 /* ---------------- Puesta en marcha ---------------- */
 const ICON={ok:"✓",warn:"!",fail:"✕",skip:"–"};
 const VTXT={ok:"CÁMARA OK",warn:"OK CON AVISOS",fail:"FALLOS A CORREGIR"};
@@ -1688,7 +1759,7 @@ function renderFab(){
 function fabPing(pre){ showTab("scan"); $("#pref").value=pre; $("#from").value=1; $("#to").value=254; LS.set("last",{p:pre,a:1,b:254}); renderPresets(); checkRangeNet(pre); }
 
 /* ---------------- Idioma (ES / EN) ---------------- */
-const I18N_EN = {"+ Guardar el rango actual": "+ Save current range", ". Prueba el barrido profundo o PulsePing en sus redes de fábrica.": ". Try the deep sweep or PulsePing on its factory networks.", "fallos": "fails", "avisos": "warnings", "cámaras ·": "cameras ·", "cámaras/grabadores": "cameras/recorders", "redes típicas ·": "typical networks ·", "equipos responden a ping": "devices answer ping", "100 Mbps (cámaras) usa los pines 1‑2‑3‑6. Gigabit y PoE en modo B necesitan los 8. Si el enlace baja de 1000 a 100, sospecha de los pares azul o marrón.": "100 Mbps (cameras) uses pins 1‑2‑3‑6. Gigabit and mode‑B PoE need all 8. If the link drops from 1000 to 100, suspect the blue or brown pairs.", "cada": "every", "Cada": "Every", "Hikvision antigua": "old Hikvision", "routers / Axis": "routers / Axis", "Hikvision/Dahua fábrica": "Hikvision/Dahua factory", "192.168.1.64  o  rtsp://…": "192.168.1.64  or  rtsp://…", "192.168.1.64 o rtsp://…": "192.168.1.64 or rtsp://…", "ACTIVADA": "ACTIVATED", "Abierto": "Open", "Abrir en VLC": "Open in VLC", "Abrir web": "Open web", "Abrir HTTPS": "Open HTTPS", "Abrir ajustes de red": "Open network settings", "Abriendo ajustes": "Opening settings", "Acceso web": "Web access", "Activa": "Active", "Inactiva": "Inactive", "Adaptador": "Adapter", "Adaptador Ethernet": "Ethernet adapter", "Ajustes Android": "Android settings", "Alta": "Setup", "Alta de cámara": "Camera setup", "Automática (Ethernet)": "Automatic (Ethernet)", "Azul": "Blue", "Blanco‑azul": "White‑blue", "Blanco‑marrón": "White‑brown", "Blanco‑naranja": "White‑orange", "Blanco‑verde": "White‑green", "Marrón": "Brown", "Naranja": "Orange", "Verde": "Green", "Añade una arriba o pulsa": "Add one above or tap", "Añadir IP extra": "Add extra IP", "Barrido profundo": "Deep sweep", "Barrido profundo (root)": "Deep sweep (root)", "Barriendo redes típicas…": "Sweeping typical networks…", "Borrar": "Delete", "Busca si hay una versión nueva. Necesita internet un momento (Wi‑Fi o datos).": "Checks for a new version. Needs internet for a moment (Wi‑Fi or data).", "Buscando canales (hasta 32)…": "Looking for channels (up to 32)…", "Buscando el vídeo…": "Looking for the video…", "Buscando…": "Searching…", "Buscar": "Search", "Buscar actualización": "Check for update", "Buscar marca": "Search brand", "Buscar marca…": "Search brand…", "CCTV típicos": "Typical CCTV", "Calculadora de subred": "Subnet calculator", "Cambia la cámara a": "Change the camera to", "o usa una máscara más amplia.": "or use a wider mask.", "Canales": "Channels", "canales con imagen": "channels with video", "Cargando…": "Loading…", "Caídas enlace": "Link drops", "Caídas de enlace": "Link drops", "caídas de enlace": "link drops", "caídas durante la prueba": "drops during the test", "caídas": "drops", "caída": "drop", "Cerrar": "Close", "Colores RJ45": "RJ45 colours", "Comprobando enlace…": "Checking link…", "Comprueba de verdad que el stream existe y que la contraseña es correcta. Indica el códec (H.264/H.265).": "Really checks that the stream exists and the password is right. Shows the codec (H.264/H.265).", "Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.": "Check the link (top) and that the phone is on the same switch/VLAN as the cameras.", "Comprueba ping, web, ONVIF, vídeo RTSP y la hora de la cámara.": "Checks ping, web, ONVIF, RTSP video and the camera clock.", "Conexión Ethernet": "Ethernet connection", "Conectando…": "Connecting…", "Continuo": "Continuous", "Contra otro equipo con PulsePing abierto (": "Against another device running PulsePing (", "Contra un servidor": "Against a server", "Contraseña": "Password", "Copiar": "Copy", "Copiar IP": "Copy IP", "Cámara": "Camera", "Cámaras": "Cameras", "Cámaras encontradas": "Cameras found", "Cámaras en otra subred": "Cameras on another subnet", "Cámaras sin activar": "Cameras not activated", "Cámara NO activada": "Camera NOT activated", "Activación": "Activation", "Activada": "Activated", "Códec vídeo": "Video codec", "DEMO · datos simulados": "DEMO · simulated data", "DETENER": "STOP", "Desde": "From", "Hasta": "To", "Desfase": "Offset", "respecto al móvil": "from the phone", "Detenido": "Stopped", "Diagnosticando…": "Diagnosing…", "Duración de cada medida": "Length of each test", "Dúplex": "Duplex", "ESCANEAR PUERTOS": "SCAN PORTS", "Editar": "Edit", "El rango": "The range", "no es de la red del móvil": "is not on the phone's network", "no responderá nadie aunque las cámaras estén bien.": "nothing will answer even if the cameras are fine.", "Enlace": "Link", "Enlace físico": "Physical link", "Entrar": "Join", "Entrar en su red": "Join its network", "Equipo": "Device", "Equipos": "Devices", "equipos": "devices", "Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es": "Device connected (seen over IPv6) that answers no IPv4 search. By its MAC it is", "Errores CRC": "CRC errors", "errores CRC": "CRC errors", "Errores CRC en el cable": "CRC errors on the cable", "errores CRC: el cable corrompe tramas.": "CRC errors: the cable is corrupting frames.", "Está en otra red": "It is on another network", "Pon una IP de su red en el móvil para abrirla y configurarla.": "Give the phone an IP on its network to open and configure it.", "Exportar CSV": "Export CSV", "Fabricante": "Manufacturer", "Fabricante por MAC": "Manufacturer by MAC", "Fábrica": "Factory", "Grabador": "Recorder", "Grabador: todos": "Recorder: all", "Guardado en el informe": "Saved to report", "Hay IP duplicadas.": "There are duplicate IPs.", "Hay una versión nueva de PulsePing · toca para actualizar": "A new PulsePing version is available · tap to update", "Hay una versión nueva:": "New version available:", "Actualizar a": "Update to", "Hora de la cámara": "Camera clock", "INICIAR TEST": "START TEST", "IP / prefijo": "IP / prefix", "IP DE FÁBRICA": "FACTORY IP", "IP DUPLICADA": "DUPLICATE IP", "IP duplicada": "Duplicate IP", "IP duplicadas": "Duplicate IPs", "IP de fábrica": "Factory IP", "IP cámara": "Camera IP", "IP de la cámara": "Camera IP", "IP del otro equipo": "Other device's IP", "IP del móvil": "Phone IP", "IP del servidor iperf3": "iperf3 server IP", "IP móvil/grabador": "Phone/recorder IP", "IP o URL RTSP": "IP or RTSP URL", "IP no válida": "Invalid IP", "IP sugerida:": "Suggested IP:", "IPs de": "IPs of", "IPv4 DESCONOCIDA": "UNKNOWN IPv4", "Informe": "Report", "Interfaz": "Interface", "La URL debe empezar por rtsp://": "The URL must start with rtsp://", "Listo": "Done", "Marca": "Brand", "Mi red:": "My network:", "Mi red": "My network", "Máscara": "Mask", "Ninguna cámara en el visor.": "No cameras in the viewer.", "Ninguna cámara en este filtro.": "No cameras in this filter.", "No se ha encontrado ninguna cámara ni grabador.": "No cameras or recorders found.", "No ha respondido ningún equipo.": "No device answered.", "Nombre": "Name", "Nombre o ubicación": "Name or location", "Nombre · CAM 03": "Name · CAM 03", "Nombre del rango": "Range name", "OK CON AVISOS": "OK WITH WARNINGS", "OK seguidos": "OK in a row", "OK seguidos ·": "OK in a row ·", "fallos seguidos": "fails in a row", "OK total": "Total OK", "fallos total": "Total fails", "OTRA SUBRED": "OTHER SUBNET", "Otra red": "Other net", "Otras redes:": "Other networks:", "Otros…": "Others…", "PROBAR CÁMARA": "TEST CAMERA", "Pantalla completa": "Full screen", "Ping continuo": "Continuous ping", "Ping por:": "Ping via:", "Pon el rango y pulsa": "Set the range and tap", "Pon la IP": "Enter the IP", "Pon la IP de destino": "Enter the target IP", "Pon la IP del equipo": "Enter the device IP", "Pon la IP de la cámara": "Enter the camera IP", "Pon la IP del grabador": "Enter the recorder IP", "Pon la IP o la URL de la cámara": "Enter the camera IP or URL", "Poner IP": "Set IP", "en la tarjeta": "on the network card", "Poner solo esta IP": "Use only this IP", "Poner una IP de su red en el móvil": "Give the phone an IP on its network", "Prefijo": "Prefix", "Prefijo no válido. Ejemplo: 192.168.1.": "Invalid prefix. Example: 192.168.1.", "Primera IP": "First IP", "Última IP": "Last IP", "Probando (≈10 s)…": "Testing (≈10 s)…", "Probar stream": "Test stream", "Probar vídeo RTSP": "Test RTSP video", "Problemas": "Problems", "Profundo": "Deep", "Prueba de cable 60 s": "60 s cable test", "Pruebas": "Tests", "Puerta de enlace (opcional, solo IP fija)": "Gateway (optional, static IP only)", "Puerta enlace": "Gateway", "puerta de enlace": "gateway", "Puerto": "Port", "Puerto RTSP 554": "RTSP port 554", "Puerto de grabador/app": "Recorder/app port", "Puerto web": "Web port", "Puertos": "Ports", "Puesta en marcha": "Commissioning", "Pérdida": "Loss", "pérdida": "loss", "media": "avg", "máx": "max", "Quitar": "Remove", "Quitar todas": "Remove all", "MISMA RED: se ven": "SAME NETWORK: they can see each other", "REDES DISTINTAS: no se ven": "DIFFERENT NETWORKS: they can't see each other", "Rangos típicos": "Typical ranges", "Rango 0–255": "Range 0–255", "Rango guardado": "Range saved", "Red": "Network", "Red (prefijo)": "Network (prefix)", "Red local": "Local network", "Red del móvil": "Phone's network", "Registro de caídas": "Drop log", "Repetir": "Repeat", "Responde": "Answers", "Responde en": "Answers in", "No responde": "No answer", "no responde": "no answer", "SIN ACTIVAR": "NOT ACTIVATED", "Se ha caído": "Went down", "Serie": "Serial", "Sí": "Yes", "T568B (habitual)": "T568B (standard)", "Tamaño": "Size", "Tarjeta de red": "Network card", "Tarjeta de red / IP": "Network card / IP", "Tienes la última versión": "You have the latest version", "Todas": "All", "Técnico": "Technician", "URL RTSP manual": "Manual RTSP URL", "URL RTSP propia": "Custom RTSP URL", "Usuario": "User", "Utilidades": "Utilities", "Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.": "Usual factory defaults. They vary by model and firmware: check the manual. Modern cameras force you to create the password when activating them.", "Velocidad": "Speed", "Ver / PDF": "View / PDF", "Ver cámara": "View camera", "Ver en VLC": "View in VLC", "Ver vídeo": "View video", "Vídeo": "Video", "Visor": "Viewer", "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo.": "9‑view: one image every few seconds. Tap a camera to watch it live.", "Vídeo en directo. Toca una imagen para verla grande.": "Live video. Tap an image to enlarge it.", "Volver a DHCP": "Back to DHCP", "Vídeo RTSP": "RTSP video", "en la pestaña Cámaras.": "in the Cameras tab.", "enviados": "sent", "recibidos ·": "received ·", "ms media": "ms avg", "ms máx": "ms max", "ms último": "ms last", "peor racha ✖": "worst streak ✖", "probando…": "testing…", "sin IPv4": "no IPv4", "sin IP": "no IP", "sin enlace": "no link", "Sin enlace": "No link", "«Añadir IP extra» mantiene la IP actual: así ves dos redes a la vez sin reconfigurar. Antes de usar una IP, comprueba con PulsePing que está libre.": "«Add extra IP» keeps the current IP, so you see two networks at once without reconfiguring. Before using an IP, check with PulsePing that it is free.", "¿Están en la misma red?": "Are they on the same network?", "Última vez online": "Last seen online", "última OK": "last OK", "Configura NTP o sincroniza la hora: las grabaciones tendrán fecha incorrecta y ONVIF puede fallar.": "Set up NTP or sync the clock: recordings will have the wrong date and ONVIF may fail.", "Normal en cámaras IP.": "Normal for IP cameras.", "Actívalas desde el navegador o el grabador.": "Activate them from the browser or the recorder.", "Ajustes → Conexiones → Más ajustes de conexión → Ethernet → IP estática.": "Settings → Connections → More connection settings → Ethernet → Static IP.", "Android no deja que una app cambie la IP. Hazlo en los ajustes:": "Android doesn't let apps change the IP. Do it in settings:", "Aún no hay cámaras probadas.": "No cameras tested yet.", "Con UniFi Protect se adoptan solas.": "UniFi Protect adopts them automatically.", "Cámaras del NVR PoE:": "PoE NVR cameras:", "Herramienta:": "Tool:", "Cámaras genéricas.": "Generic cameras.", "Base Dahua.": "Dahua based.", "Se configura desde la app Ezviz.": "Configured from the Ezviz app.", "sin DHCP usa": "without DHCP uses", "sin DHCP cae en": "without DHCP falls back to", "Usa DHCP;": "Uses DHCP;", "Si hay DHCP toma IP automática.": "Takes an automatic IP if there is DHCP.", "Firmware antiguo:": "Old firmware:", "se crea al activar": "set when activating", "se crea al iniciar": "set when initialising", "se crea al entrar": "set on first login", "antiguas:": "older ones:", "pide cambiarla": "asks you to change it", "Usuario con A mayúscula.": "User with capital A.", "Usuarios: service, user, live.": "Users: service, user, live.", "IP fija 10.x.x.x según la MAC (va en la etiqueta).": "Fixed 10.x.x.x IP based on the MAC (on the label).", "código de seguridad de la etiqueta": "security code on the label", "código de verificación de la etiqueta": "verification code on the label", "Descargando…": "Downloading…", "Desde que abriste esta pantalla · RX err:": "Since you opened this screen · RX err:", "El enlace se ha caído": "The link went down", "veces: conector flojo o cable roto.": "times: loose connector or broken cable.", "El móvil no está rooteado.": "The phone is not rooted.", "Enlace a 10 Mbps: cable degradado o demasiado largo.": "Link at 10 Mbps: damaged or too long cable.", "Escaneando…": "Scanning…", "Falta iperf3 en el móvil. En Termux:": "iperf3 is missing on the phone. In Termux:", "Falta iperf3. En Termux: pkg install iperf3": "iperf3 is missing. In Termux: pkg install iperf3", "Falta la URL": "URL missing", "Formato: 192.168.1.64/24": "Format: 192.168.1.64/24", "Imprimir / Guardar PDF": "Print / Save PDF", "Informe vacío": "Empty report", "La cámara": "The camera", "no está en la red del móvil": "is not on the phone's network", "La gráfica aparece al iniciar el test": "The chart appears when the test starts", "Mbps media": "Mbps avg", "Mbps pico": "Mbps peak", "Mbps reales, imágenes/s y paquetes perdidos de la cámara.": "Real Mbps, frames/s and lost packets from the camera.", "Modelo / serie": "Model / serial", "N serie": "Serial no.", "Nada que exportar": "Nothing to export", "Ninguna IP": "No IP", "Ningún puerto abierto en la lista.": "No open ports in the list.", "No se detecta el adaptador USB‑C a RJ45. Conéctalo y espera unos segundos.": "USB‑C to RJ45 adapter not detected. Plug it in and wait a few seconds.", "No se detecta adaptador USB‑C a RJ45": "No USB‑C to RJ45 adapter detected", "No se ven desde": "Not visible from", "Cambia la IP de la cámara o la del móvil.": "Change the camera's or the phone's IP.", "Perdida %": "Loss %", "Ping a": "Ping to", "Ping ms": "Ping ms", "Poner a 0": "Reset to 0", "Prueba de cable:": "Cable test:", "pings de": "pings of", "bytes en": "bytes in", "Mueve el cable y los conectores mientras tanto.": "Move the cable and connectors meanwhile.", "Pérdidas o latencia alta: cable dañado, empalme, conector mal crimpado, PoE insuficiente o switch saturado.": "Loss or high latency: damaged cable, splice, badly crimped connector, insufficient PoE or overloaded switch.", "Respuesta no válida": "Invalid response", "Router / puerta de enlace": "Router / gateway", "Se quitarán las IPs actuales de": "The current IPs will be removed from", "y se pondrá": "and it will be set to", "Servicios de": "Services of", "Servidor no disponible": "Server unavailable", "Sin adaptador Ethernet": "No Ethernet adapter", "Sin datos": "No data", "Sin ffmpeg: una imagen por segundo. Para vídeo fluido:": "No ffmpeg: one image per second. For smooth video:", "Sin imagen. Revisa usuario, contraseña o la URL.": "No image. Check user, password or URL.", "Sin pérdidas con 1472 bytes": "No loss with 1472 bytes", "Sin respuesta del equipo.": "No answer from the device.", "Sin root, la búsqueda normal ya encuentra las cámaras con SADP, Dahua, XMeye, ONVIF, UPnP o IPv6 activos, que son casi todas. El barrido profundo solo hace falta para equipos que tienen todo eso desactivado.": "Without root, the normal search already finds cameras with SADP, Dahua, XMeye, ONVIF, UPnP or IPv6 enabled, which is almost all of them. The deep sweep is only needed for devices with all of that disabled.", "El barrido profundo necesita el móvil rooteado": "The deep sweep needs a rooted phone", "Subida de": "Upload of", "unas": "about", "cámaras en subflujo a la vez desde fuera.": "cameras on sub‑stream at once from outside.", "limita ver las cámaras desde fuera.": "limits viewing the cameras from outside.", "Tarjeta reiniciada: DHCP": "Card reset: DHCP", "Tarjeta seleccionada:": "Selected card:", "aplicada en": "applied on", "Varios equipos con la misma IP: desconéctalos de uno en uno y cambia la IP.": "Several devices with the same IP: unplug them one by one and change the IP.", "Hay más de un equipo con la IP": "More than one device uses IP", "Ver su red en PulsePing": "See its network in PulsePing", "bajada Mbps": "download Mbps", "subida Mbps": "upload Mbps", "pico bajada": "peak download", "pico subida": "peak upload", "enlace Mbps": "link Mbps", "jitter ms": "jitter ms", "latencia ms": "latency ms", "media ms": "avg ms", "máx ms": "max ms", "paquetes perdidos": "packets lost", "ninguno típico": "none typical", "puertos en": "ports in", "abiertos": "open", "sin probar": "not tested", "con avisos ·": "with warnings ·", "con fallos": "with failures", "sobre un enlace de": "over a link of", "la red rinde al": "the network performs at", "Ninguna respondió a ONVIF/SADP": "None answered ONVIF/SADP", "es la IP por defecto de": "is the default IP of", "El adaptador no tiene IP (no hay DHCP en esta red)": "The adapter has no IP (no DHCP on this network)", "Usuario o contraseña incorrectos (o usuario ONVIF no creado en la cámara)": "Wrong user or password (or ONVIF user not created on the camera)", "Usuario o contraseña incorrectos en el grabador": "Wrong user or password on the recorder", "Revisa usuario/contraseña": "Check user/password", "La cámara rechazó GetProfiles": "The camera rejected GetProfiles", "Errores de trama: cable o conector dañado, interferencias (cable junto a líneas eléctricas) o empalmes.": "Frame errors: damaged cable or connector, interference (cable next to power lines) or splices.", "Caídas de enlace: conector flojo o cable roto.": "Link drops: loose connector or broken cable.", "Wi‑Fi": "Wi‑Fi", "Idioma": "Language", "Puertos abiertos": "Open ports", "Cámaras/grabadores": "Cameras/recorders", "cámaras": "cameras", "Vídeo en directo": "Live video", "ACTIVA": "ACTIVE", "INACTIVA": "INACTIVE", "Ver todo": "See all", "Hikvision sin activar": "Hikvision not activated", "Alta de cámara · ": "Camera setup · ", "TODO CORRECTO": "ALL GOOD", "Revisar": "Check", "STREAM OK": "STREAM OK", "STREAM NO DISPONIBLE": "STREAM NOT AVAILABLE", "CABLE OK": "CABLE OK", "CABLE CON AVISOS": "CABLE WITH WARNINGS", "CABLE CON FALLOS": "CABLE WITH FAULTS", "Respuesta": "Response", "Audio": "Audio", "Sin enlace en": "No link on", "desconocido": "unknown", "Dispositivo": "Device", "Impresora": "Printer", "Hora": "Time", "Mi red ·": "My network ·", "Ping (30 × 1000 B)": "Ping (30 × 1000 B)", "Nombre o ubicación ": "Name or location ", "Obra / cliente": "Site / client", "Contra otro equipo con PulsePing abierto": "Against another device running PulsePing", "Internet": "Internet", "Tienes la última versión (": "You have the latest version (", "Ya tienes la última versión": "You already have the latest version", "Actualizando…": "Updating…", "Reiniciando…": "Restarting…", "Sin conexión a internet": "No internet connection", "durante la prueba": "during the test", "Título": "Title", "Pérdida del": "Loss of", "Registro de caidas": "Drop log", "Sin IP": "No IP", "Subred": "Subnet", "Activar": "Activate", "Gráfica": "Chart", "Bajada": "Download", "Subida": "Upload", "Latencia": "Latency", "Jitter": "Jitter", "imágenes/s": "frames/s", "Modelo": "Model", "Desconocido": "Unknown", "Hoy": "Today", "Descargar e instalar": "Download and install", "equipos de seguridad": "security devices", "No se ha encontrado ningún equipo de seguridad.": "No security devices found.", "Ningún equipo en este filtro.": "No devices in this filter.", "Videoportero": "Intercom", "Alarma": "Alarm", "Perímetro": "Perimeter", "Tipo": "Type", "Control de acceso": "Access control", "Tráfico": "Traffic", "Subida (equipo → red)": "Upload (device → network)", "Bajada (red → equipo)": "Download (network → device)", "Vídeo recibido": "Video received", "Corte": "Drop", "Parar": "Stop", "Reanudar": "Resume", "Comunidad SNMP": "SNMP community", "vídeo Mbps": "video Mbps", "pico Mbps": "peak Mbps", "valle Mbps": "low Mbps", "media Mbps": "avg Mbps", "ping máx": "max ping", "picos": "peaks", "valles": "dips", "s sin vídeo": "s without video", "pings perdidos": "pings lost", "reconexiones": "reconnects", "Buscando contadores SNMP del equipo…": "Looking for the device's SNMP counters…", "El equipo no responde a SNMP. Para ver la": "The device does not answer SNMP. To see the", "subida y bajada total": "total upload and download", "de su puerto, activa SNMP v2c en el equipo (comunidad": "of its port, enable SNMP v2c on the device (community", ") y pulsa Parar y Reanudar.": ") and tap Stop and Resume.", " Mientras tanto se mide el vídeo que la cámara envía al móvil.": " Meanwhile, the video the camera sends to the phone is measured.", "Vídeo: usuario o contraseña incorrectos. Ponlos arriba en Cámaras y vuelve a abrir Tráfico.": "Video: wrong user or password. Enter them at the top of Cameras and reopen Traffic.", "Hay segundos sin vídeo: revisa cable, conectores, PoE o el puerto del switch.": "There are seconds without video: check cable, connectors, PoE or the switch port.", "Se pierden paquetes de vídeo: errores en el enlace o saturación.": "Video packets are being lost: link errors or saturation.", "Picos muy altos sobre la media: típico de VBR con movimiento o I‑frames grandes; si satura, baja el bitrate máximo o usa CBR.": "Peaks far above average: typical of VBR with motion or large I-frames; if it saturates, lower the max bitrate or use CBR.", "La latencia sube por encima de 50 ms: posible congestión en la red.": "Latency goes above 50 ms: possible network congestion.", "Midiendo…": "Measuring…", "Mbps · últimos 2 min": "Mbps · last 2 min", "ping ms · escala": "ping ms · scale", "EN VIVO": "LIVE", "Todo": "All", "Pausa": "Pause", "ESTABLE": "STABLE", "INESTABLE": "UNSTABLE", "CORTES": "DROPOUTS", "MIDIENDO": "MEASURING", "SUBIDA ↑": "UPLOAD ↑", "BAJADA ↓": "DOWNLOAD ↓", "VÍDEO": "VIDEO", "LATENCIA": "LATENCY", "PÉRDIDA": "LOSS", "buscando SNMP…": "looking for SNMP…", "sin SNMP": "no SNMP", "sin acceso": "no access", "no aplica": "n/a", "Ancho de banda": "Bandwidth", "Fotogramas por segundo": "Frames per second", "Latencia y jitter": "Latency and jitter", "Estadísticas": "Statistics", "Eventos": "Events", "eventos": "events", "Diagnóstico": "Diagnosis", "Actual": "Now", "Mín": "Min", "Media": "Avg", "Máx": "Max", "Subida Mb/s": "Upload Mb/s", "Bajada Mb/s": "Download Mb/s", "Vídeo Mb/s": "Video Mb/s", "Jitter ms": "Jitter ms", "último minuto": "last minute", "últimos 5 min": "last 5 min", "últimos 15 min": "last 15 min", "toda la sesión": "whole session", "muestras": "samples", "Sin incidencias": "No incidents", "Sin incidencias todavía.": "No incidents yet.", "Sin incidencias.": "No incidents.", "Corte de vídeo": "Video dropout", "Sin respuesta a ping": "No ping reply", "paquetes de vídeo perdidos": "video packets lost", "Pico de": "Peak of", "la mediana": "the median", "Latencia alta": "High latency", "Reconexión del vídeo": "Video reconnect", "Reintentar": "Retry", "Todavía no hay datos": "No data yet", "de su puerto, activa SNMP v2c en el equipo y escribe aquí la comunidad.": "of its port, enable SNMP v2c on the device and type the community here.", "mín": "min", "paq. vídeo": "video pkts", "ping perdido": "ping lost", "vídeo": "video", "subida": "upload", "bajada": "download"};
+const I18N_EN = {"+ Guardar el rango actual": "+ Save current range", ". Prueba el barrido profundo o PulsePing en sus redes de fábrica.": ". Try the deep sweep or PulsePing on its factory networks.", "fallos": "fails", "avisos": "warnings", "cámaras ·": "cameras ·", "cámaras/grabadores": "cameras/recorders", "redes típicas ·": "typical networks ·", "equipos responden a ping": "devices answer ping", "100 Mbps (cámaras) usa los pines 1‑2‑3‑6. Gigabit y PoE en modo B necesitan los 8. Si el enlace baja de 1000 a 100, sospecha de los pares azul o marrón.": "100 Mbps (cameras) uses pins 1‑2‑3‑6. Gigabit and mode‑B PoE need all 8. If the link drops from 1000 to 100, suspect the blue or brown pairs.", "cada": "every", "Cada": "Every", "Hikvision antigua": "old Hikvision", "routers / Axis": "routers / Axis", "Hikvision/Dahua fábrica": "Hikvision/Dahua factory", "192.168.1.64  o  rtsp://…": "192.168.1.64  or  rtsp://…", "192.168.1.64 o rtsp://…": "192.168.1.64 or rtsp://…", "ACTIVADA": "ACTIVATED", "Abierto": "Open", "Abrir en VLC": "Open in VLC", "Abrir web": "Open web", "Abrir HTTPS": "Open HTTPS", "Abrir ajustes de red": "Open network settings", "Abriendo ajustes": "Opening settings", "Acceso web": "Web access", "Activa": "Active", "Inactiva": "Inactive", "Adaptador": "Adapter", "Adaptador Ethernet": "Ethernet adapter", "Ajustes Android": "Android settings", "Alta": "Setup", "Alta de cámara": "Camera setup", "Automática (Ethernet)": "Automatic (Ethernet)", "Azul": "Blue", "Blanco‑azul": "White‑blue", "Blanco‑marrón": "White‑brown", "Blanco‑naranja": "White‑orange", "Blanco‑verde": "White‑green", "Marrón": "Brown", "Naranja": "Orange", "Verde": "Green", "Añade una arriba o pulsa": "Add one above or tap", "Añadir IP extra": "Add extra IP", "Barrido profundo": "Deep sweep", "Barrido profundo (root)": "Deep sweep (root)", "Barriendo redes típicas…": "Sweeping typical networks…", "Borrar": "Delete", "Busca si hay una versión nueva. Necesita internet un momento (Wi‑Fi o datos).": "Checks for a new version. Needs internet for a moment (Wi‑Fi or data).", "Buscando canales (hasta 32)…": "Looking for channels (up to 32)…", "Buscando el vídeo…": "Looking for the video…", "Buscando…": "Searching…", "Buscar": "Search", "Buscar actualización": "Check for update", "Buscar marca": "Search brand", "Buscar marca…": "Search brand…", "CCTV típicos": "Typical CCTV", "Calculadora de subred": "Subnet calculator", "Cambia la cámara a": "Change the camera to", "o usa una máscara más amplia.": "or use a wider mask.", "Canales": "Channels", "canales con imagen": "channels with video", "Cargando…": "Loading…", "Caídas enlace": "Link drops", "Caídas de enlace": "Link drops", "caídas de enlace": "link drops", "caídas durante la prueba": "drops during the test", "caídas": "drops", "caída": "drop", "Cerrar": "Close", "Colores RJ45": "RJ45 colours", "Comprobando enlace…": "Checking link…", "Comprueba de verdad que el stream existe y que la contraseña es correcta. Indica el códec (H.264/H.265).": "Really checks that the stream exists and the password is right. Shows the codec (H.264/H.265).", "Comprueba el enlace (arriba) y que el móvil esté en el mismo switch/VLAN que las cámaras.": "Check the link (top) and that the phone is on the same switch/VLAN as the cameras.", "Comprueba ping, web, ONVIF, vídeo RTSP y la hora de la cámara.": "Checks ping, web, ONVIF, RTSP video and the camera clock.", "Conexión Ethernet": "Ethernet connection", "Conectando…": "Connecting…", "Continuo": "Continuous", "Contra otro equipo con PulsePing abierto (": "Against another device running PulsePing (", "Contra un servidor": "Against a server", "Contraseña": "Password", "Copiar": "Copy", "Copiar IP": "Copy IP", "Cámara": "Camera", "Cámaras": "Cameras", "Cámaras encontradas": "Cameras found", "Cámaras en otra subred": "Cameras on another subnet", "Cámaras sin activar": "Cameras not activated", "Cámara NO activada": "Camera NOT activated", "Activación": "Activation", "Activada": "Activated", "Códec vídeo": "Video codec", "DEMO · datos simulados": "DEMO · simulated data", "DETENER": "STOP", "Desde": "From", "Hasta": "To", "Desfase": "Offset", "respecto al móvil": "from the phone", "Detenido": "Stopped", "Diagnosticando…": "Diagnosing…", "Duración de cada medida": "Length of each test", "Dúplex": "Duplex", "ESCANEAR PUERTOS": "SCAN PORTS", "Editar": "Edit", "El rango": "The range", "no es de la red del móvil": "is not on the phone's network", "no responderá nadie aunque las cámaras estén bien.": "nothing will answer even if the cameras are fine.", "Enlace": "Link", "Enlace físico": "Physical link", "Entrar": "Join", "Entrar en su red": "Join its network", "Equipo": "Device", "Equipos": "Devices", "equipos": "devices", "Equipo conectado (detectado por IPv6) que no responde a ninguna búsqueda IPv4. Por la MAC es": "Device connected (seen over IPv6) that answers no IPv4 search. By its MAC it is", "Errores CRC": "CRC errors", "errores CRC": "CRC errors", "Errores CRC en el cable": "CRC errors on the cable", "errores CRC: el cable corrompe tramas.": "CRC errors: the cable is corrupting frames.", "Está en otra red": "It is on another network", "Pon una IP de su red en el móvil para abrirla y configurarla.": "Give the phone an IP on its network to open and configure it.", "Exportar CSV": "Export CSV", "Fabricante": "Manufacturer", "Fabricante por MAC": "Manufacturer by MAC", "Fábrica": "Factory", "Grabador": "Recorder", "Grabador: todos": "Recorder: all", "Guardado en el informe": "Saved to report", "Hay IP duplicadas.": "There are duplicate IPs.", "Hay una versión nueva de PulsePing · toca para actualizar": "A new PulsePing version is available · tap to update", "Hay una versión nueva:": "New version available:", "Actualizar a": "Update to", "Hora de la cámara": "Camera clock", "INICIAR TEST": "START TEST", "IP / prefijo": "IP / prefix", "IP DE FÁBRICA": "FACTORY IP", "IP DUPLICADA": "DUPLICATE IP", "IP duplicada": "Duplicate IP", "IP duplicadas": "Duplicate IPs", "IP de fábrica": "Factory IP", "IP cámara": "Camera IP", "IP de la cámara": "Camera IP", "IP del otro equipo": "Other device's IP", "IP del móvil": "Phone IP", "IP del servidor iperf3": "iperf3 server IP", "IP móvil/grabador": "Phone/recorder IP", "IP o URL RTSP": "IP or RTSP URL", "IP no válida": "Invalid IP", "IP sugerida:": "Suggested IP:", "IPs de": "IPs of", "IPv4 DESCONOCIDA": "UNKNOWN IPv4", "Informe": "Report", "Interfaz": "Interface", "La URL debe empezar por rtsp://": "The URL must start with rtsp://", "Listo": "Done", "Marca": "Brand", "Mi red:": "My network:", "Mi red": "My network", "Máscara": "Mask", "Ninguna cámara en el visor.": "No cameras in the viewer.", "Ninguna cámara en este filtro.": "No cameras in this filter.", "No se ha encontrado ninguna cámara ni grabador.": "No cameras or recorders found.", "No ha respondido ningún equipo.": "No device answered.", "Nombre": "Name", "Nombre o ubicación": "Name or location", "Nombre · CAM 03": "Name · CAM 03", "Nombre del rango": "Range name", "OK CON AVISOS": "OK WITH WARNINGS", "OK seguidos": "OK in a row", "OK seguidos ·": "OK in a row ·", "fallos seguidos": "fails in a row", "OK total": "Total OK", "fallos total": "Total fails", "OTRA SUBRED": "OTHER SUBNET", "Otra red": "Other net", "Otras redes:": "Other networks:", "Otros…": "Others…", "PROBAR CÁMARA": "TEST CAMERA", "Pantalla completa": "Full screen", "Ping continuo": "Continuous ping", "Ping por:": "Ping via:", "Pon el rango y pulsa": "Set the range and tap", "Pon la IP": "Enter the IP", "Pon la IP de destino": "Enter the target IP", "Pon la IP del equipo": "Enter the device IP", "Pon la IP de la cámara": "Enter the camera IP", "Pon la IP del grabador": "Enter the recorder IP", "Pon la IP o la URL de la cámara": "Enter the camera IP or URL", "Poner IP": "Set IP", "en la tarjeta": "on the network card", "Poner solo esta IP": "Use only this IP", "Poner una IP de su red en el móvil": "Give the phone an IP on its network", "Prefijo": "Prefix", "Prefijo no válido. Ejemplo: 192.168.1.": "Invalid prefix. Example: 192.168.1.", "Primera IP": "First IP", "Última IP": "Last IP", "Probando (≈10 s)…": "Testing (≈10 s)…", "Probar stream": "Test stream", "Probar vídeo RTSP": "Test RTSP video", "Problemas": "Problems", "Profundo": "Deep", "Prueba de cable 60 s": "60 s cable test", "Pruebas": "Tests", "Puerta de enlace (opcional, solo IP fija)": "Gateway (optional, static IP only)", "Puerta enlace": "Gateway", "puerta de enlace": "gateway", "Puerto": "Port", "Puerto RTSP 554": "RTSP port 554", "Puerto de grabador/app": "Recorder/app port", "Puerto web": "Web port", "Puertos": "Ports", "Puesta en marcha": "Commissioning", "Pérdida": "Loss", "pérdida": "loss", "media": "avg", "máx": "max", "Quitar": "Remove", "Quitar todas": "Remove all", "MISMA RED: se ven": "SAME NETWORK: they can see each other", "REDES DISTINTAS: no se ven": "DIFFERENT NETWORKS: they can't see each other", "Rangos típicos": "Typical ranges", "Rango 0–255": "Range 0–255", "Rango guardado": "Range saved", "Red": "Network", "Red (prefijo)": "Network (prefix)", "Red local": "Local network", "Red del móvil": "Phone's network", "Registro de caídas": "Drop log", "Repetir": "Repeat", "Responde": "Answers", "Responde en": "Answers in", "No responde": "No answer", "no responde": "no answer", "SIN ACTIVAR": "NOT ACTIVATED", "Se ha caído": "Went down", "Serie": "Serial", "Sí": "Yes", "T568B (habitual)": "T568B (standard)", "Tamaño": "Size", "Tarjeta de red": "Network card", "Tarjeta de red / IP": "Network card / IP", "Tienes la última versión": "You have the latest version", "Todas": "All", "Técnico": "Technician", "URL RTSP manual": "Manual RTSP URL", "URL RTSP propia": "Custom RTSP URL", "Usuario": "User", "Utilidades": "Utilities", "Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.": "Usual factory defaults. They vary by model and firmware: check the manual. Modern cameras force you to create the password when activating them.", "Velocidad": "Speed", "Ver / PDF": "View / PDF", "Ver cámara": "View camera", "Ver en VLC": "View in VLC", "Ver vídeo": "View video", "Vídeo": "Video", "Visor": "Viewer", "Vista de 9: una imagen cada pocos segundos. Toca una cámara para verla en directo.": "9‑view: one image every few seconds. Tap a camera to watch it live.", "Vídeo en directo. Toca una imagen para verla grande.": "Live video. Tap an image to enlarge it.", "Volver a DHCP": "Back to DHCP", "Vídeo RTSP": "RTSP video", "en la pestaña Cámaras.": "in the Cameras tab.", "enviados": "sent", "recibidos ·": "received ·", "ms media": "ms avg", "ms máx": "ms max", "ms último": "ms last", "peor racha ✖": "worst streak ✖", "probando…": "testing…", "sin IPv4": "no IPv4", "sin IP": "no IP", "sin enlace": "no link", "Sin enlace": "No link", "«Añadir IP extra» mantiene la IP actual: así ves dos redes a la vez sin reconfigurar. Antes de usar una IP, comprueba con PulsePing que está libre.": "«Add extra IP» keeps the current IP, so you see two networks at once without reconfiguring. Before using an IP, check with PulsePing that it is free.", "¿Están en la misma red?": "Are they on the same network?", "Última vez online": "Last seen online", "última OK": "last OK", "Configura NTP o sincroniza la hora: las grabaciones tendrán fecha incorrecta y ONVIF puede fallar.": "Set up NTP or sync the clock: recordings will have the wrong date and ONVIF may fail.", "Normal en cámaras IP.": "Normal for IP cameras.", "Actívalas desde el navegador o el grabador.": "Activate them from the browser or the recorder.", "Ajustes → Conexiones → Más ajustes de conexión → Ethernet → IP estática.": "Settings → Connections → More connection settings → Ethernet → Static IP.", "Android no deja que una app cambie la IP. Hazlo en los ajustes:": "Android doesn't let apps change the IP. Do it in settings:", "Aún no hay cámaras probadas.": "No cameras tested yet.", "Con UniFi Protect se adoptan solas.": "UniFi Protect adopts them automatically.", "Cámaras del NVR PoE:": "PoE NVR cameras:", "Herramienta:": "Tool:", "Cámaras genéricas.": "Generic cameras.", "Base Dahua.": "Dahua based.", "Se configura desde la app Ezviz.": "Configured from the Ezviz app.", "sin DHCP usa": "without DHCP uses", "sin DHCP cae en": "without DHCP falls back to", "Usa DHCP;": "Uses DHCP;", "Si hay DHCP toma IP automática.": "Takes an automatic IP if there is DHCP.", "Firmware antiguo:": "Old firmware:", "se crea al activar": "set when activating", "se crea al iniciar": "set when initialising", "se crea al entrar": "set on first login", "antiguas:": "older ones:", "pide cambiarla": "asks you to change it", "Usuario con A mayúscula.": "User with capital A.", "Usuarios: service, user, live.": "Users: service, user, live.", "IP fija 10.x.x.x según la MAC (va en la etiqueta).": "Fixed 10.x.x.x IP based on the MAC (on the label).", "código de seguridad de la etiqueta": "security code on the label", "código de verificación de la etiqueta": "verification code on the label", "Descargando…": "Downloading…", "Desde que abriste esta pantalla · RX err:": "Since you opened this screen · RX err:", "El enlace se ha caído": "The link went down", "veces: conector flojo o cable roto.": "times: loose connector or broken cable.", "El móvil no está rooteado.": "The phone is not rooted.", "Enlace a 10 Mbps: cable degradado o demasiado largo.": "Link at 10 Mbps: damaged or too long cable.", "Escaneando…": "Scanning…", "Falta iperf3 en el móvil. En Termux:": "iperf3 is missing on the phone. In Termux:", "Falta iperf3. En Termux: pkg install iperf3": "iperf3 is missing. In Termux: pkg install iperf3", "Falta la URL": "URL missing", "Formato: 192.168.1.64/24": "Format: 192.168.1.64/24", "Imprimir / Guardar PDF": "Print / Save PDF", "Informe vacío": "Empty report", "La cámara": "The camera", "no está en la red del móvil": "is not on the phone's network", "La gráfica aparece al iniciar el test": "The chart appears when the test starts", "Mbps media": "Mbps avg", "Mbps pico": "Mbps peak", "Mbps reales, imágenes/s y paquetes perdidos de la cámara.": "Real Mbps, frames/s and lost packets from the camera.", "Modelo / serie": "Model / serial", "N serie": "Serial no.", "Nada que exportar": "Nothing to export", "Ninguna IP": "No IP", "Ningún puerto abierto en la lista.": "No open ports in the list.", "No se detecta el adaptador USB‑C a RJ45. Conéctalo y espera unos segundos.": "USB‑C to RJ45 adapter not detected. Plug it in and wait a few seconds.", "No se detecta adaptador USB‑C a RJ45": "No USB‑C to RJ45 adapter detected", "No se ven desde": "Not visible from", "Cambia la IP de la cámara o la del móvil.": "Change the camera's or the phone's IP.", "Perdida %": "Loss %", "Ping a": "Ping to", "Ping ms": "Ping ms", "Poner a 0": "Reset to 0", "Prueba de cable:": "Cable test:", "pings de": "pings of", "bytes en": "bytes in", "Mueve el cable y los conectores mientras tanto.": "Move the cable and connectors meanwhile.", "Pérdidas o latencia alta: cable dañado, empalme, conector mal crimpado, PoE insuficiente o switch saturado.": "Loss or high latency: damaged cable, splice, badly crimped connector, insufficient PoE or overloaded switch.", "Respuesta no válida": "Invalid response", "Router / puerta de enlace": "Router / gateway", "Se quitarán las IPs actuales de": "The current IPs will be removed from", "y se pondrá": "and it will be set to", "Servicios de": "Services of", "Servidor no disponible": "Server unavailable", "Sin adaptador Ethernet": "No Ethernet adapter", "Sin datos": "No data", "Sin ffmpeg: una imagen por segundo. Para vídeo fluido:": "No ffmpeg: one image per second. For smooth video:", "Sin imagen. Revisa usuario, contraseña o la URL.": "No image. Check user, password or URL.", "Sin pérdidas con 1472 bytes": "No loss with 1472 bytes", "Sin respuesta del equipo.": "No answer from the device.", "Sin root, la búsqueda normal ya encuentra las cámaras con SADP, Dahua, XMeye, ONVIF, UPnP o IPv6 activos, que son casi todas. El barrido profundo solo hace falta para equipos que tienen todo eso desactivado.": "Without root, the normal search already finds cameras with SADP, Dahua, XMeye, ONVIF, UPnP or IPv6 enabled, which is almost all of them. The deep sweep is only needed for devices with all of that disabled.", "El barrido profundo necesita el móvil rooteado": "The deep sweep needs a rooted phone", "Subida de": "Upload of", "unas": "about", "cámaras en subflujo a la vez desde fuera.": "cameras on sub‑stream at once from outside.", "limita ver las cámaras desde fuera.": "limits viewing the cameras from outside.", "Tarjeta reiniciada: DHCP": "Card reset: DHCP", "Tarjeta seleccionada:": "Selected card:", "aplicada en": "applied on", "Varios equipos con la misma IP: desconéctalos de uno en uno y cambia la IP.": "Several devices with the same IP: unplug them one by one and change the IP.", "Hay más de un equipo con la IP": "More than one device uses IP", "Ver su red en PulsePing": "See its network in PulsePing", "bajada Mbps": "download Mbps", "subida Mbps": "upload Mbps", "pico bajada": "peak download", "pico subida": "peak upload", "enlace Mbps": "link Mbps", "jitter ms": "jitter ms", "latencia ms": "latency ms", "media ms": "avg ms", "máx ms": "max ms", "paquetes perdidos": "packets lost", "ninguno típico": "none typical", "puertos en": "ports in", "abiertos": "open", "sin probar": "not tested", "con avisos ·": "with warnings ·", "con fallos": "with failures", "sobre un enlace de": "over a link of", "la red rinde al": "the network performs at", "Ninguna respondió a ONVIF/SADP": "None answered ONVIF/SADP", "es la IP por defecto de": "is the default IP of", "El adaptador no tiene IP (no hay DHCP en esta red)": "The adapter has no IP (no DHCP on this network)", "Usuario o contraseña incorrectos (o usuario ONVIF no creado en la cámara)": "Wrong user or password (or ONVIF user not created on the camera)", "Usuario o contraseña incorrectos en el grabador": "Wrong user or password on the recorder", "Revisa usuario/contraseña": "Check user/password", "La cámara rechazó GetProfiles": "The camera rejected GetProfiles", "Errores de trama: cable o conector dañado, interferencias (cable junto a líneas eléctricas) o empalmes.": "Frame errors: damaged cable or connector, interference (cable next to power lines) or splices.", "Caídas de enlace: conector flojo o cable roto.": "Link drops: loose connector or broken cable.", "Wi‑Fi": "Wi‑Fi", "Idioma": "Language", "Puertos abiertos": "Open ports", "Cámaras/grabadores": "Cameras/recorders", "cámaras": "cameras", "Vídeo en directo": "Live video", "ACTIVA": "ACTIVE", "INACTIVA": "INACTIVE", "Ver todo": "See all", "Hikvision sin activar": "Hikvision not activated", "Alta de cámara · ": "Camera setup · ", "TODO CORRECTO": "ALL GOOD", "Revisar": "Check", "STREAM OK": "STREAM OK", "STREAM NO DISPONIBLE": "STREAM NOT AVAILABLE", "CABLE OK": "CABLE OK", "CABLE CON AVISOS": "CABLE WITH WARNINGS", "CABLE CON FALLOS": "CABLE WITH FAULTS", "Respuesta": "Response", "Audio": "Audio", "Sin enlace en": "No link on", "desconocido": "unknown", "Dispositivo": "Device", "Impresora": "Printer", "Hora": "Time", "Mi red ·": "My network ·", "Ping (30 × 1000 B)": "Ping (30 × 1000 B)", "Nombre o ubicación ": "Name or location ", "Obra / cliente": "Site / client", "Contra otro equipo con PulsePing abierto": "Against another device running PulsePing", "Internet": "Internet", "Tienes la última versión (": "You have the latest version (", "Ya tienes la última versión": "You already have the latest version", "Actualizando…": "Updating…", "Reiniciando…": "Restarting…", "Sin conexión a internet": "No internet connection", "durante la prueba": "during the test", "Título": "Title", "Pérdida del": "Loss of", "Registro de caidas": "Drop log", "Sin IP": "No IP", "Subred": "Subnet", "Activar": "Activate", "Gráfica": "Chart", "Bajada": "Download", "Subida": "Upload", "Latencia": "Latency", "Jitter": "Jitter", "imágenes/s": "frames/s", "Modelo": "Model", "Desconocido": "Unknown", "Hoy": "Today", "Descargar e instalar": "Download and install", "equipos de seguridad": "security devices", "No se ha encontrado ningún equipo de seguridad.": "No security devices found.", "Ningún equipo en este filtro.": "No devices in this filter.", "Videoportero": "Intercom", "Alarma": "Alarm", "Perímetro": "Perimeter", "Tipo": "Type", "Control de acceso": "Access control", "Tráfico": "Traffic", "Subida (equipo → red)": "Upload (device → network)", "Bajada (red → equipo)": "Download (network → device)", "Vídeo recibido": "Video received", "Corte": "Drop", "Parar": "Stop", "Reanudar": "Resume", "Comunidad SNMP": "SNMP community", "vídeo Mbps": "video Mbps", "pico Mbps": "peak Mbps", "valle Mbps": "low Mbps", "media Mbps": "avg Mbps", "ping máx": "max ping", "picos": "peaks", "valles": "dips", "s sin vídeo": "s without video", "pings perdidos": "pings lost", "reconexiones": "reconnects", "Buscando contadores SNMP del equipo…": "Looking for the device's SNMP counters…", "El equipo no responde a SNMP. Para ver la": "The device does not answer SNMP. To see the", "subida y bajada total": "total upload and download", "de su puerto, activa SNMP v2c en el equipo (comunidad": "of its port, enable SNMP v2c on the device (community", ") y pulsa Parar y Reanudar.": ") and tap Stop and Resume.", " Mientras tanto se mide el vídeo que la cámara envía al móvil.": " Meanwhile, the video the camera sends to the phone is measured.", "Vídeo: usuario o contraseña incorrectos. Ponlos arriba en Cámaras y vuelve a abrir Tráfico.": "Video: wrong user or password. Enter them at the top of Cameras and reopen Traffic.", "Hay segundos sin vídeo: revisa cable, conectores, PoE o el puerto del switch.": "There are seconds without video: check cable, connectors, PoE or the switch port.", "Se pierden paquetes de vídeo: errores en el enlace o saturación.": "Video packets are being lost: link errors or saturation.", "Picos muy altos sobre la media: típico de VBR con movimiento o I‑frames grandes; si satura, baja el bitrate máximo o usa CBR.": "Peaks far above average: typical of VBR with motion or large I-frames; if it saturates, lower the max bitrate or use CBR.", "La latencia sube por encima de 50 ms: posible congestión en la red.": "Latency goes above 50 ms: possible network congestion.", "Midiendo…": "Measuring…", "Mbps · últimos 2 min": "Mbps · last 2 min", "ping ms · escala": "ping ms · scale", "EN VIVO": "LIVE", "Todo": "All", "Pausa": "Pause", "ESTABLE": "STABLE", "INESTABLE": "UNSTABLE", "CORTES": "DROPOUTS", "MIDIENDO": "MEASURING", "SUBIDA ↑": "UPLOAD ↑", "BAJADA ↓": "DOWNLOAD ↓", "VÍDEO": "VIDEO", "LATENCIA": "LATENCY", "PÉRDIDA": "LOSS", "buscando SNMP…": "looking for SNMP…", "sin SNMP": "no SNMP", "sin acceso": "no access", "no aplica": "n/a", "Ancho de banda": "Bandwidth", "Fotogramas por segundo": "Frames per second", "Latencia y jitter": "Latency and jitter", "Estadísticas": "Statistics", "Eventos": "Events", "eventos": "events", "Diagnóstico": "Diagnosis", "Actual": "Now", "Mín": "Min", "Media": "Avg", "Máx": "Max", "Subida Mb/s": "Upload Mb/s", "Bajada Mb/s": "Download Mb/s", "Vídeo Mb/s": "Video Mb/s", "Jitter ms": "Jitter ms", "último minuto": "last minute", "últimos 5 min": "last 5 min", "últimos 15 min": "last 15 min", "toda la sesión": "whole session", "muestras": "samples", "Sin incidencias": "No incidents", "Sin incidencias todavía.": "No incidents yet.", "Sin incidencias.": "No incidents.", "Corte de vídeo": "Video dropout", "Sin respuesta a ping": "No ping reply", "paquetes de vídeo perdidos": "video packets lost", "Pico de": "Peak of", "la mediana": "the median", "Latencia alta": "High latency", "Reconexión del vídeo": "Video reconnect", "Reintentar": "Retry", "Todavía no hay datos": "No data yet", "de su puerto, activa SNMP v2c en el equipo y escribe aquí la comunidad.": "of its port, enable SNMP v2c on the device and type the community here.", "mín": "min", "paq. vídeo": "video pkts", "ping perdido": "ping lost", "vídeo": "video", "subida": "upload", "bajada": "download", "Red / IP": "Network / IP", "Red del equipo": "Device network", "Leer": "Read", "Leyendo…": "Reading…", "Cambiar IP": "Change IP", "IP fija": "Static IP", "IP nueva": "New IP", "Puerta de enlace": "Gateway", "Aplicar cambio de IP": "Apply IP change", "Aplicando…": "Applying…", "Configuración actual": "Current settings", "Direccionamiento": "Addressing", "Sí (DHCP)": "Yes (DHCP)", "No (IP fija)": "No (static IP)", "Puertos configurados": "Configured ports", "Puertos abiertos ahora": "Ports open now", "— (necesita usuario y contraseña)": "— (needs user and password)", "ninguno de los habituales": "none of the usual ones", "IP cambiada": "IP changed", "Ya responde en la IP nueva.": "Already answering on the new IP.", "Aún no responde: puede tardar unos segundos (o reiniciarse).": "Not answering yet: it may take a few seconds (or reboot).", "La IP nueva está en otra red que el móvil: para comprobarla, pon el móvil en esa red.": "The new IP is on a different network from the phone: to check it, put the phone on that network.", "Volver a buscar": "Search again", "Pon la IP y la máscara": "Enter the IP and mask", "sin activar": "not activated", ": no tiene contraseña todavía. Actívalo primero (SADP / Hik‑Partner Pro / ConfigTool) y después podrás leer y cambiar su red.": ": it has no password yet. Activate it first (SADP / Hik‑Partner Pro / ConfigTool) and then you can read and change its network.", "). Para leer o cambiar su configuración, primero pon el móvil en su red.": "). To read or change its settings, first put the phone on its network.", "Usuario o contraseña incorrectos": "Wrong user or password", "La IP": "The IP", "ya está en uso por otro equipo": "is already used by another device", "El equipo dejará de responder en la IP actual.": "The device will stop answering on its current IP."};
 let LANG = LS.get("lang", (navigator.language||"es").toLowerCase().startsWith("es") ? "es" : "en");
 const TRC = new Map(); let TRX = null;
 function trT(t){
@@ -1814,6 +1885,12 @@ const Mock = (()=>{
     "/api/ping/start":b=>{ ping={cfg:{ip:b.host,host:b.host},samples:[],seq:0,t0:Date.now(),dur:b.duration,int:Math.max(.2,b.interval),running:true};
       ping.timer=setInterval(()=>{ ping.seq++; const lost=b.host.endsWith(".70")&&Math.random()<.08; ping.samples.push([ping.seq,(Date.now()-ping.t0)/1000,lost?null:+(Math.random()*1.8+0.5+(Math.random()<.04?12:0)).toFixed(2)]);
         if(ping.dur && (Date.now()-ping.t0)/1000>=Math.min(ping.dur,12)){ clearInterval(ping.timer); ping.running=false; } }, ping.int*1000); return {ok:true}; },
+    "/api/getnet":async b=>{ await sleep(900); const d={vendor:/\.(108|110)$/.test(b.ip)?"Dahua":"Hikvision"}; const hik=/Hik/i.test(d.vendor||"");
+      if(b.pass==="mal") return {ok:true,source:"búsqueda",ip:b.ip,mask:d.mask||"",gateway:d.gateway||"",dhcp:d.dhcp,ports:{},dns:[],open_ports:[{port:80,service:"HTTP (web)"},{port:554,service:"RTSP (vídeo)"}],error:"Usuario o contraseña incorrectos"};
+      return {ok:true,source:hik?"ISAPI (Hikvision)":/Dahua/i.test(d.vendor||"")?"CGI (Dahua)":"ONVIF",ip:b.ip,mask:"255.255.255.0",gateway:b.ip.split(".").slice(0,3).join(".")+".1",dhcp:false,dns:["8.8.8.8","8.8.4.4"],mac:d.mac||"",
+        ports:hik?{"HTTP":80,"HTTPS":443,"SDK (servidor)":8000,"RTSP":554}:{"HTTP":80,"TCP (SmartPSS)":37777,"UDP":37778,"RTSP":554},
+        open_ports:hik?[{port:80,service:"HTTP (web)"},{port:443,service:"HTTPS (web)"},{port:554,service:"RTSP (vídeo)"},{port:8000,service:"Hikvision SDK"}]:[{port:80,service:"HTTP (web)"},{port:554,service:"RTSP (vídeo)"},{port:37777,service:"Dahua TCP (SmartPSS)"}]}; },
+    "/api/setip":async b=>{ await sleep(1500); if(!b.user) return {ok:false,error:"Falta el usuario del equipo"}; return {ok:true,method:"ISAPI (Hikvision)",new_ip:b.new_ip,mask:b.mask,gateway:b.gateway,reachable:b.new_ip.startsWith("192.168.1.")}; },
     "/api/traffic/start":b=>{ trf={ip:b.ip,video:b.video,t0:Date.now()-300000,seq:0,s:[]}; return {ok:true}; },
     "/api/traffic/stop":()=>({ok:true}),
     "/api/ping/stop":()=>{ if(ping){clearInterval(ping.timer);ping.running=false;} return {ok:true}; },
@@ -4104,6 +4181,370 @@ SNAP_TEMPLATES = {
 }
 
 
+# ---------------------------------------------------------------- cambiar la IP de un equipo
+
+def _http_auth(url, user, pwd, method="GET", data=None, ctype=None, timeout=6):
+    pm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+    pm.add_password(None, url, user, pwd)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                         urllib.request.HTTPDigestAuthHandler(pm),
+                                         urllib.request.HTTPBasicAuthHandler(pm))
+    h = {"User-Agent": "PulsePing"}
+    if ctype:
+        h["Content-Type"] = ctype
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, r.read(2_000_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, e.read().decode("utf-8", "replace")
+        except Exception:
+            return e.code, ""
+
+
+def _onvif_offset(dev):
+    try:
+        st, txt = _soap(dev, '<GetSystemDateAndTime xmlns="http://www.onvif.org/ver10/device/wsdl"/>', timeout=4)
+        utc = re.search(r"<\w*:?UTCDateTime>(.*?)</\w*:?UTCDateTime>", txt, re.S)
+        if utc:
+            u = utc.group(1)
+            g = lambda n: int(_tag(u, n) or 0)
+            cam = datetime.datetime(g("Year"), g("Month"), g("Day"), g("Hour"), g("Minute"), g("Second"))
+            return (cam - datetime.datetime.utcnow()).total_seconds()
+    except Exception:
+        pass
+    return 0.0
+
+
+AUTH_ERR = "Usuario o contraseña incorrectos"
+
+
+def _setip_hik(base, user, pwd, new_ip, mask, gw):
+    st, txt = _http_auth(base + "/ISAPI/System/Network/interfaces", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200:
+        return dict(ok=False, error="ISAPI no disponible (HTTP %s)" % st)
+    m = re.search(r"<NetworkInterface[^>]*>\s*<id>(\d+)</id>", txt)
+    url = base + "/ISAPI/System/Network/interfaces/%s/ipAddress" % (m.group(1) if m else "1")
+    st, x = _http_auth(url, user, pwd)
+    if st != 200 or "<ipAddress>" not in x:
+        return dict(ok=False, error="No se pudo leer la red por ISAPI (HTTP %s)" % st)
+    x = re.sub(r"<addressingType>\w+</addressingType>", "<addressingType>static</addressingType>", x, count=1)
+    x = re.sub(r"<ipAddress>[^<]*</ipAddress>", "<ipAddress>%s</ipAddress>" % new_ip, x, count=1)
+    x = re.sub(r"<subnetMask>[^<]*</subnetMask>", "<subnetMask>%s</subnetMask>" % mask, x, count=1)
+    if gw:
+        x = re.sub(r"(<DefaultGateway>\s*<ipAddress>)[^<]*(</ipAddress>)", r"\g<1>%s\g<2>" % gw, x, count=1)
+    try:
+        st, r = _http_auth(url, user, pwd, "PUT", x.encode(), "application/xml", timeout=8)
+    except (OSError, socket.timeout):
+        return dict(ok=True, method="ISAPI (Hikvision)", note="La cámara cortó la conexión al aplicar el cambio.")
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    code = _tag(r, "statusCode")
+    if st == 200 and code in ("1", "7", ""):
+        out = dict(ok=True, method="ISAPI (Hikvision)")
+        if code == "7":
+            try:
+                _http_auth(base + "/ISAPI/System/reboot", user, pwd, "PUT", b"", "application/xml", timeout=5)
+            except Exception:
+                pass
+            out["note"] = "La cámara se está reiniciando para aplicar la IP (1-2 min)."
+        return out
+    return dict(ok=False, error="La cámara rechazó el cambio: %s" % (_tag(r, "subStatusCode") or _tag(r, "statusString") or "HTTP %s" % st))
+
+
+def _setip_dahua(base, user, pwd, new_ip, mask, gw):
+    st, txt = _http_auth(base + "/cgi-bin/configManager.cgi?action=getConfig&name=Network", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200 or "table.Network" not in txt:
+        return dict(ok=False, error="CGI de Dahua no disponible (HTTP %s)" % st)
+    m = re.search(r"table\.Network\.DefaultInterface=(\w+)", txt)
+    eth = m.group(1) if m else "eth0"
+    q = "action=setConfig&Network.{e}.DhcpEnable=false&Network.{e}.IPAddress={ip}&Network.{e}.SubnetMask={mk}".format(
+        e=eth, ip=new_ip, mk=mask)
+    if gw:
+        q += "&Network.%s.DefaultGateway=%s" % (eth, gw)
+    try:
+        st, r = _http_auth(base + "/cgi-bin/configManager.cgi?" + q, user, pwd, timeout=8)
+    except (OSError, socket.timeout):
+        return dict(ok=True, method="CGI (Dahua)", note="La cámara cortó la conexión al aplicar el cambio.")
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st == 200 and "OK" in r:
+        return dict(ok=True, method="CGI (Dahua)")
+    return dict(ok=False, error="La cámara rechazó el cambio: %s" % (r.strip()[:120] or "HTTP %s" % st))
+
+
+def _setip_onvif(ip, user, pwd, new_ip, prefix, gw):
+    d = DISCOVERED.get(ip, {})
+    dev = d.get("onvif_url") or "http://%s/onvif/device_service" % ip
+    h = urlparse(dev).hostname
+    if h and h != ip:
+        dev = dev.replace(h, ip, 1)
+    off = _onvif_offset(dev)
+    st, txt = _soap(dev, '<GetNetworkInterfaces xmlns="http://www.onvif.org/ver10/device/wsdl"/>', user, pwd, off)
+    if st != 200:
+        if st == 401 or "NotAuthorized" in txt:
+            return dict(ok=False, auth=True, error=AUTH_ERR + " (o usuario ONVIF no creado)")
+        return dict(ok=False, error="ONVIF no disponible (HTTP %s)" % st)
+    m = re.search(r'<\w*:?NetworkInterfaces[^>]*token="([^"]+)"', txt)
+    if not m:
+        return dict(ok=False, error="ONVIF: no se encontró la interfaz de red")
+    warn = None
+    if gw:
+        st, _ = _soap(dev, '<SetNetworkDefaultGateway xmlns="http://www.onvif.org/ver10/device/wsdl">'
+                           '<IPv4Address>%s</IPv4Address></SetNetworkDefaultGateway>' % gw, user, pwd, off)
+        if st != 200:
+            warn = "No se pudo cambiar la puerta de enlace (cámbiala luego desde su web)."
+    body = ('<SetNetworkInterfaces xmlns="http://www.onvif.org/ver10/device/wsdl"><InterfaceToken>%s</InterfaceToken>'
+            '<NetworkInterface><Enabled xmlns="http://www.onvif.org/ver10/schema">true</Enabled>'
+            '<IPv4 xmlns="http://www.onvif.org/ver10/schema"><Enabled>true</Enabled><Manual><Address>%s</Address>'
+            '<PrefixLength>%d</PrefixLength></Manual><DHCP>false</DHCP></IPv4></NetworkInterface>'
+            '</SetNetworkInterfaces>' % (_xml_esc(m.group(1)), new_ip, prefix))
+    try:
+        st, txt = _soap(dev, body, user, pwd, off, timeout=8)
+    except (OSError, socket.timeout):
+        return dict(ok=True, method="ONVIF", note="La cámara cortó la conexión al aplicar el cambio.")
+    if st != 200:
+        if st == 401 or "NotAuthorized" in txt:
+            return dict(ok=False, auth=True, error=AUTH_ERR)
+        return dict(ok=False, error="La cámara rechazó el cambio por ONVIF (HTTP %s)" % st)
+    out = dict(ok=True, method="ONVIF")
+    if warn:
+        out["note"] = warn
+    if _tag(txt, "RebootNeeded").lower() == "true":
+        try:
+            _soap(dev, '<SystemReboot xmlns="http://www.onvif.org/ver10/device/wsdl"/>', user, pwd, off, timeout=4)
+        except Exception:
+            pass
+        out["note"] = ((out.get("note") or "") + " La cámara se está reiniciando para aplicar la IP (1-2 min).").strip()
+    return out
+
+
+def _ports_from(d):
+    out = {}
+    for k, lab in (("http_port", "HTTP"), ("sdk_port", "SDK")):
+        if d.get(k):
+            try:
+                out[lab] = int(d[k])
+            except ValueError:
+                pass
+    return out
+
+
+def _getnet_hik(base, user, pwd):
+    st, txt = _http_auth(base + "/ISAPI/System/Network/interfaces", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200:
+        return dict(ok=False, error="ISAPI no disponible (HTTP %s)" % st)
+    m = re.search(r"<NetworkInterface[^>]*>\s*<id>(\d+)</id>", txt)
+    blk = re.search(r"<IPAddress[^>]*>(.*?)</IPAddress>", txt, re.S)
+    x = blk.group(1) if blk else txt
+    gwb = re.search(r"<DefaultGateway>(.*?)</DefaultGateway>", x, re.S)
+    dns1 = re.search(r"<PrimaryDNS>(.*?)</PrimaryDNS>", x, re.S)
+    dns2 = re.search(r"<SecondaryDNS>(.*?)</SecondaryDNS>", x, re.S)
+    mac = re.search(r"<MACAddress>([^<]+)</MACAddress>", txt)
+    out = dict(ok=True, method="ISAPI (Hikvision)", ip=_tag(x, "ipAddress"), mask=_tag(x, "subnetMask"),
+               gateway=_tag(gwb.group(1), "ipAddress") if gwb else "",
+               dhcp=_tag(x, "addressingType").lower() == "dynamic",
+               dns=[_tag(b.group(1), "ipAddress") for b in (dns1, dns2) if b and _tag(b.group(1), "ipAddress")],
+               mac=norm_mac(mac.group(1)) if mac else "", ports={})
+    st, a = _http_auth(base + "/ISAPI/Security/adminAccesses", user, pwd)
+    if st == 200:
+        names = {"HTTP": "HTTP", "HTTPS": "HTTPS", "DEV_MANAGE": "SDK (servidor)", "RTSP": "RTSP", "SRTP": "SRTP",
+                 "WEBSOCKET": "WebSocket", "WEBSOCKETS": "WebSocket TLS"}
+        for b in re.finditer(r"<AdminAccessProtocol[^>]*>(.*?)</AdminAccessProtocol>", a, re.S):
+            pr, po, en = _tag(b.group(1), "protocol").upper(), _tag(b.group(1), "portNo"), _tag(b.group(1), "enabled")
+            if po.isdigit() and en.lower() != "false":
+                out["ports"][names.get(pr, pr)] = int(po)
+    return out
+
+
+def _getnet_dahua(base, user, pwd):
+    st, txt = _http_auth(base + "/cgi-bin/configManager.cgi?action=getConfig&name=Network", user, pwd)
+    if st == 401:
+        return dict(ok=False, auth=True, error=AUTH_ERR)
+    if st != 200 or "table.Network" not in txt:
+        return dict(ok=False, error="CGI de Dahua no disponible (HTTP %s)" % st)
+    kv = dict(re.findall(r"^table\.Network\.([\w\.\[\]]+)=(.*?)\r?$", txt, re.M))
+    eth = kv.get("DefaultInterface", "eth0")
+    g = lambda k: kv.get("%s.%s" % (eth, k), "")
+    ports = {}
+    for k, v in kv.items():
+        if k.endswith("Port") and "." not in k and v.strip().isdigit():
+            ports[{"TCPPort": "TCP (SmartPSS)", "UDPPort": "UDP", "HttpPort": "HTTP", "HttpsPort": "HTTPS"}.get(k, k)] = int(v)
+    for name, lab in (("RTSP", "RTSP"), ("Web", "HTTP")):
+        try:
+            st, t = _http_auth(base + "/cgi-bin/configManager.cgi?action=getConfig&name=" + name, user, pwd)
+            m = re.search(r"^table\.%s\.Port=(\d+)" % name, t, re.M) if st == 200 else None
+            if m:
+                ports.setdefault(lab, int(m.group(1)))
+        except Exception:
+            pass
+    return dict(ok=True, method="CGI (Dahua)", ip=g("IPAddress"), mask=g("SubnetMask"), gateway=g("DefaultGateway"),
+                dhcp=g("DhcpEnable").lower() == "true", mac=norm_mac(g("PhysicalAddress")),
+                dns=[v for k, v in sorted(kv.items()) if k.startswith(eth + ".DnsServers") and v], ports=ports)
+
+
+def _getnet_onvif(ip, user, pwd):
+    d = DISCOVERED.get(ip, {})
+    dev = d.get("onvif_url") or "http://%s/onvif/device_service" % ip
+    h = urlparse(dev).hostname
+    if h and h != ip:
+        dev = dev.replace(h, ip, 1)
+    off = _onvif_offset(dev)
+    W = 'xmlns="http://www.onvif.org/ver10/device/wsdl"'
+    st, txt = _soap(dev, '<GetNetworkInterfaces %s/>' % W, user, pwd, off)
+    if st != 200:
+        if st == 401 or "NotAuthorized" in txt:
+            return dict(ok=False, auth=True, error=AUTH_ERR + " (o usuario ONVIF no creado)")
+        return dict(ok=False, error="ONVIF no disponible (HTTP %s)" % st)
+    v4 = re.search(r"<\w*:?IPv4>(.*?)</\w*:?IPv4>", txt, re.S)
+    v4 = v4.group(1) if v4 else txt
+    dhcp = _tag(v4, "DHCP").lower() == "true"
+    src = re.search(r"<\w*:?%s>(.*?)</\w*:?%s>" % (("FromDHCP",) * 2 if dhcp else ("Manual",) * 2), v4, re.S)
+    src = src.group(1) if src else v4
+    addr, pre = _tag(src, "Address"), _tag(src, "PrefixLength")
+    mask = str(ipaddress.IPv4Network("0.0.0.0/%s" % pre).netmask) if pre.isdigit() else ""
+    out = dict(ok=True, method="ONVIF", ip=addr, mask=mask, dhcp=dhcp, mac=norm_mac(_tag(txt, "HwAddress")),
+               gateway="", dns=[], ports={})
+    st, t = _soap(dev, '<GetNetworkDefaultGateway %s/>' % W, user, pwd, off)
+    if st == 200:
+        out["gateway"] = _tag(t, "IPv4Address")
+    st, t = _soap(dev, '<GetDNS %s/>' % W, user, pwd, off)
+    if st == 200:
+        out["dns"] = re.findall(r"<\w*:?IPv4Address>([^<]+)</\w*:?IPv4Address>", t)
+    st, t = _soap(dev, '<GetNetworkProtocols %s/>' % W, user, pwd, off)
+    if st == 200:
+        for b in re.finditer(r"<\w*:?NetworkProtocols>(.*?)</\w*:?NetworkProtocols>", t, re.S):
+            nm, en, po = _tag(b.group(1), "Name"), _tag(b.group(1), "Enabled"), _tag(b.group(1), "Port")
+            if po.isdigit() and en.lower() != "false":
+                out["ports"][nm.upper()] = int(po)
+    return out
+
+
+NET_CHECK_PORTS = [80, 443, 554, 8000, 8080, 8443, 8554, 8899, 37777, 34567, 5000, 9000, 10554]
+
+
+def device_get_net(ip, user="", pwd="", port=""):
+    """Lee IP, máscara, puerta de enlace, DHCP, DNS y puertos del equipo."""
+    d = DISCOVERED.get(ip, {})
+    base_info = dict(ip=d.get("ip") or ip, mask=d.get("mask", ""), gateway=d.get("gateway", ""),
+                     dhcp=d.get("dhcp"), mac=d.get("mac", ""), ports=_ports_from(d), dns=[])
+    try:
+        opn = scan_ports(ip, NET_CHECK_PORTS, timeout=0.7, banners=False)
+    except Exception:
+        opn = []
+    open_ports = [dict(port=o["port"], service=o["service"]) for o in opn]
+    res = None
+    errs = []
+    if user:
+        vend = (d.get("vendor") or vendor_of(d.get("mac")) or vendor_of(neighbors().get(ip)) or "").lower()
+        hp = str(port or d.get("http_port") or "80")
+        base = "http://%s%s" % (ip, "" if hp == "80" else ":" + hp)
+        hik = lambda: _getnet_hik(base, user, pwd)
+        dah = lambda: _getnet_dahua(base, user, pwd)
+        onv = lambda: _getnet_onvif(ip, user, pwd)
+        if any(x in vend for x in ("hikvision", "hilook", "ezviz", "hiwatch")):
+            order = [hik, onv]
+        elif any(x in vend for x in ("dahua", "imou", "lorex", "amcrest")):
+            order = [dah, onv]
+        else:
+            order = [onv, hik, dah]
+        for fn in order:
+            try:
+                r = fn()
+            except Exception as e:
+                r = dict(ok=False, error=str(e) or e.__class__.__name__)
+            if r.get("ok"):
+                res = r
+                break
+            errs.append(r.get("error", "error"))
+            if r.get("auth"):
+                break
+    if res:
+        for k, v in base_info.items():
+            if not res.get(k) and v not in (None, "", [], {}):
+                res[k] = v
+        res["source"] = res.pop("method")
+    else:
+        res = dict(base_info, source="búsqueda (sin usuario)" if not user else "búsqueda",
+                   error=(" · ".join(errs)) if errs else None)
+    res.update(ok=True, open_ports=open_ports, vendor=d.get("vendor", ""), model=d.get("model", ""),
+               activated=d.get("activated"))
+    return res
+
+
+def device_set_ip(ip, user, pwd, new_ip, mask, gw="", port=""):
+    """Cambia la IP de un equipo por ISAPI (Hikvision), CGI (Dahua) u ONVIF (resto)."""
+    try:
+        ipaddress.IPv4Address(ip)
+        ipaddress.IPv4Address(new_ip)
+        net = ipaddress.IPv4Network("%s/%s" % (new_ip, mask), strict=False)
+    except ValueError:
+        return dict(ok=False, error="IP o máscara no válidas")
+    if net.prefixlen < 8 or net.prefixlen > 30:
+        return dict(ok=False, error="Máscara no válida")
+    na = ipaddress.IPv4Address(new_ip)
+    if na in (net.network_address, net.broadcast_address):
+        return dict(ok=False, error="Esa IP es la de red o la de broadcast")
+    if gw:
+        try:
+            if ipaddress.IPv4Address(gw) not in net:
+                return dict(ok=False, error="La puerta de enlace %s no está en la red %s" % (gw, net))
+        except ValueError:
+            return dict(ok=False, error="Puerta de enlace no válida")
+    if not user:
+        return dict(ok=False, error="Falta el usuario del equipo")
+    d = DISCOVERED.get(ip, {})
+    if d.get("activated") is False:
+        return dict(ok=False, error="El equipo está sin activar: actívalo primero (crear contraseña) y luego cambia la IP")
+    if new_ip != ip and ping_many([new_ip], 0.8).get(new_ip) is not None:
+        return dict(ok=False, error="La IP %s ya está en uso por otro equipo" % new_ip)
+    vend = (d.get("vendor") or vendor_of(d.get("mac")) or vendor_of(neighbors().get(ip)) or "").lower()
+    hp = str(port or d.get("http_port") or "80")
+    base = "http://%s%s" % (ip, "" if hp == "80" else ":" + hp)
+    mask = str(net.netmask)
+    hik = lambda: _setip_hik(base, user, pwd, new_ip, mask, gw)
+    dah = lambda: _setip_dahua(base, user, pwd, new_ip, mask, gw)
+    onv = lambda: _setip_onvif(ip, user, pwd, new_ip, net.prefixlen, gw)
+    if any(x in vend for x in ("hikvision", "hilook", "ezviz", "hiwatch")):
+        order = [hik, onv]
+    elif any(x in vend for x in ("dahua", "imou", "lorex", "amcrest")):
+        order = [dah, onv]
+    else:
+        order = [onv, hik, dah]
+    errs = []
+    for fn in order:
+        try:
+            r = fn()
+        except Exception as e:
+            r = dict(ok=False, error=str(e) or e.__class__.__name__)
+        if r.get("ok"):
+            r.update(new_ip=new_ip, mask=mask, gateway=gw)
+            # comprobación: ¿responde ya en la IP nueva?
+            reach = None
+            for _ in range(6):
+                time.sleep(1.5)
+                if ping_many([new_ip], 0.8).get(new_ip) is not None:
+                    reach = True
+                    break
+            r["reachable"] = reach
+            if d:
+                d.update(ip=new_ip, mask=mask, gateway=gw or d.get("gateway"))
+                DISCOVERED.pop(ip, None)
+                DISCOVERED[new_ip] = d
+            return r
+        if r.get("auth"):
+            return r
+        errs.append(r.get("error", "error"))
+    return dict(ok=False, error="No se pudo cambiar la IP: " + " · ".join(errs))
+
+
 def viewer_add(ip, user, pwd, url="", name=""):
     ip = ip.strip()
     cam = dict(ip=ip, user=user, name=name or ip, main="", sub="", snap="", vendor="", note="")
@@ -4781,6 +5222,13 @@ class Handler(BaseHTTPRequestHandler):
                 TRAFFIC.start(b.get("ip", ""), b.get("user", ""), b.get("pass", ""), b.get("url", ""),
                               b.get("community", "public"), b.get("video", True))
                 return self._send(200, {"ok": True})
+            if u.path == "/api/getnet":
+                return self._send(200, device_get_net(b.get("ip", ""), b.get("user", ""), b.get("pass", ""),
+                                                      b.get("port", "")))
+            if u.path == "/api/setip":
+                return self._send(200, device_set_ip(b.get("ip", ""), b.get("user", ""), b.get("pass", ""),
+                                                     b.get("new_ip", "").strip(), b.get("mask", "").strip(),
+                                                     b.get("gateway", "").strip(), b.get("port", "")))
             if u.path == "/api/traffic/stop":
                 TRAFFIC.stop()
                 return self._send(200, {"ok": True})
