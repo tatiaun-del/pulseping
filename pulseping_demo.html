@@ -149,7 +149,7 @@ canvas{width:100%;height:170px;display:block;background:var(--navy);border-radiu
 .wire{height:14px;border-radius:7px;border:1px solid #0006}
 
 /* navegación inferior */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);background:#06162D;
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:#06162D;
   border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:transparent;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   color:var(--mute);font-size:11.5px;font-weight:600;cursor:pointer}
@@ -346,21 +346,6 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
   <div id="cmres"></div>
 </section>
 
-<!-- ============ AVERÍAS ============ -->
-<section class="tab" id="t-diag">
-  <div class="card">
-    <h2>¿Por qué no veo la cámara?</h2>
-    <input type="text" id="dgip" class="mono" inputmode="decimal" placeholder="IP de la cámara (opcional)" aria-label="IP de la cámara" style="margin-top:8px">
-    <button class="btn pri big" id="dgbtn" style="margin-top:10px" onclick="runDiagnose()">DIAGNOSTICAR</button>
-  </div>
-  <div id="dgres"></div>
-  <div class="card">
-    <div class="row"><h3 class="grow">Enlace en directo</h3><span class="small mute" id="lkupd"></span></div>
-    <div id="linklive" style="margin-top:8px"></div>
-    <div class="tip" style="margin-bottom:0">Mueve el cable: si suben caídas o CRC, ahí está el fallo.</div>
-  </div>
-</section>
-
 <!-- ============ PRUEBAS ============ -->
 <section class="tab" id="t-tools">
   <div class="seg scroll" id="toolseg" style="margin-bottom:12px">
@@ -514,7 +499,6 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
   <button data-tab="cams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="14" height="10" rx="2"/><path d="M16 11l6-3v8l-6-3"/></svg>Cámaras</button>
   <button data-tab="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Visor</button>
   <button data-tab="comm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Alta</button>
-  <button data-tab="diag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v4"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></svg>Averías</button>
   <button data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Pruebas</button>
 </nav>
 
