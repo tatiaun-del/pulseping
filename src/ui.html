@@ -26,6 +26,8 @@ a{color:var(--cyan)}
 .small{font-size:12.5px}
 
 /* cabecera */
+.langbtn{margin-left:auto;flex:none;min-width:38px;height:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--silver);font:700 12px var(--head);letter-spacing:.06em;cursor:pointer}
+.langbtn + .pill{margin-left:0}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;
   background:linear-gradient(#071B37 70%,rgba(7,27,55,.92));border-bottom:1px solid var(--line)}
 @font-face{font-family:"Audiowide";src:url("__BRAND_FONT__") format("woff2");font-display:swap}
@@ -278,6 +280,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 <div id="demobar" class="demo" hidden>DEMO · datos simulados</div>
 <header>
   <div class="brand">__BRAND_LOGO__<div class="wm"><div class="logo"><i></i><span>Pulse<b>Ping</b></span></div><div class="by">by Pulsar Vertex</div></div></div>
+  <button class="langbtn" id="langbtn" onclick="setLang()" aria-label="Idioma / Language">EN</button>
   <div class="pill" id="linkpill" onclick="showLink()"><span class="dot" id="linkdot"></span><span id="linktxt">Comprobando enlace…</span></div>
 </header>
 
@@ -375,7 +378,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 <section class="tab" id="t-comm">
   <div class="card">
     <h2>Alta de cámara</h2>
-    <div class="tip">Prueba completa y la guarda en el informe de la obra.</div>
+    <div class="tip">Comprueba ping, web, ONVIF, vídeo RTSP y la hora de la cámara.</div>
     <div class="row">
       <div style="width:44%"><input type="text" id="cmip" class="mono" inputmode="decimal" placeholder="IP" aria-label="IP de la cámara"></div>
       <div class="grow"><input type="text" id="cmname" placeholder="Nombre · CAM 03" aria-label="Nombre o ubicación"></div>
@@ -394,7 +397,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
 <!-- ============ PRUEBAS ============ -->
 <section class="tab" id="t-tools">
   <div class="seg scroll" id="toolseg" style="margin-bottom:12px">
-    <button class="on" data-t="ping">Ping</button><button data-t="speed">Velocidad</button><button data-t="ports">Puertos</button><button data-t="rtsp">RTSP</button><button data-t="fab">Fábrica</button><button data-t="util">Utilidades</button><button data-t="rep">Informe</button>
+    <button class="on" data-t="ping">Ping</button><button data-t="speed">Velocidad</button><button data-t="ports">Puertos</button><button data-t="rtsp">RTSP</button><button data-t="fab">Fábrica</button><button data-t="util">Utilidades</button>
   </div>
 
   <div data-tool="ping">
@@ -521,7 +524,7 @@ input,select{min-height:40px;padding:7px 10px;border-radius:9px}
     <div class="tip">Valores de fábrica habituales. Cambian según modelo y firmware: confirma con el manual. Las cámaras modernas obligan a crear la contraseña al activarlas.</div>
   </div>
 
-  <div data-tool="rep" hidden>
+  <div data-tool="rep" hidden style="display:none!important">
     <div class="card">
       <h2>Informe de puesta en marcha</h2>
       <div class="row" style="margin-top:8px">
@@ -882,7 +885,7 @@ async function runCommission(){
     r.name=val("cmname"); LASTCOMM=r;
     $("#cmres").innerHTML='<div class="card"><div class="verdict '+r.result+'">'+VTXT[r.result]+'</div>'+
       '<div class="small mute" style="text-align:center;margin-bottom:6px">'+esc(r.ip)+' · '+r.secs+' s</div>'+checksHTML(r.checks)+
-      '<div class="acts"><button class="btn pri" onclick="saveComm()">Guardar en informe</button><a class="btn" href="http://'+esc(r.ip)+'" target="_blank" rel="noopener">Abrir web</a>'+
+      '<div class="acts"><a class="btn" href="http://'+esc(r.ip)+'" target="_blank" rel="noopener">Abrir web</a>'+
       ((r.streams||[]).find(s=>s.ok)?'<button class="btn cy" onclick="openVLC(withCreds(\''+esc(r.streams.find(s=>s.ok).url)+'\',val(\'cmuser\'),document.getElementById(\'cmpass\').value))">Ver en VLC</button>':'')+
       '<button class="btn" onclick="runCommission()">Repetir</button></div></div>';
   }catch(e){ toast(e.message); }
@@ -1345,7 +1348,47 @@ function renderFab(){
 }
 function fabPing(pre){ showTab("scan"); $("#pref").value=pre; $("#from").value=1; $("#to").value=254; LS.set("last",{p:pre,a:1,b:254}); renderPresets(); checkRangeNet(pre); }
 
+/* ---------------- Idioma (ES / EN) ---------------- */
+const I18N_EN = __I18N_EN__;
+let LANG = LS.get("lang", (navigator.language||"es").toLowerCase().startsWith("es") ? "es" : "en");
+const TRC = new Map(); let TRX = null;
+function trT(t){
+  if(LANG!=="en" || !t || !/[A-Za-zÁÉÍÓÚáéíóúñÑ¿¡]/.test(t)) return t;
+  if(TRC.has(t)) return TRC.get(t);
+  const k=t.trim(); let r;
+  if(Object.prototype.hasOwnProperty.call(I18N_EN,k)) r=t.replace(k,I18N_EN[k]);
+  else{
+    if(!TRX){ const keys=Object.keys(I18N_EN).filter(x=>x.length>2).sort((a,b)=>b.length-a.length);
+      TRX=new RegExp("(?<![\\p{L}])("+keys.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![\\p{L}])","gu"); }
+    r=t.replace(TRX,m=>I18N_EN[m]);
+  }
+  if(TRC.size>4000) TRC.clear();
+  TRC.set(t,r); return r;
+}
+function trNode(n){
+  if(n.nodeType===3){
+    if(n.__tr===n.nodeValue) return;
+    const pt=n.parentNode&&n.parentNode.tagName; if(pt==="SCRIPT"||pt==="STYLE"||pt==="TEXTAREA") return;
+    const v=trT(n.nodeValue); n.__tr=v; if(v!==n.nodeValue) n.nodeValue=v;
+  }else if(n.nodeType===1){
+    if(n.tagName==="SCRIPT"||n.tagName==="STYLE") return;
+    for(const a of ["placeholder","title","aria-label"]){ const v=n.getAttribute(a); if(v){ const w=trT(v); if(w!==v) n.setAttribute(a,w); } }
+    for(const c of n.childNodes) trNode(c);
+  }
+}
+function setLang(){ LS.set("lang", LANG==="en"?"es":"en"); location.reload(); }
+function initLang(){
+  document.documentElement.lang=LANG; $("#langbtn").textContent = LANG==="en" ? "ES" : "EN";
+  if(LANG!=="en") return;
+  const _c=window.confirm.bind(window), _p=window.prompt.bind(window);
+  window.confirm=m=>_c(trT(m)); window.prompt=(m,d)=>_p(trT(m),d);
+  trNode(document.body); document.title=trT(document.title);
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type==="childList") m.addedNodes.forEach(trNode); else trNode(m.target); } })
+    .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+}
+
 window.addEventListener("DOMContentLoaded", function init(){
+  initLang();
   if(DEMO) $("#demobar").hidden=false;
   $("#ival").value=LS.get("ival",2);
   const last=LS.get("last",null); if(last){ $("#pref").value=last.p; $("#from").value=last.a; $("#to").value=last.b; }

@@ -24,6 +24,9 @@ if os.path.isdir(ld):
         if fn.endswith(".png"):
             fl[fn[:-4]] = "data:image/png;base64," + base64.b64encode(open(os.path.join(ld, fn), "rb").read()).decode()
 ui = ui.replace("__FAB_LOGOS__", json.dumps(fl))
+# traducción al inglés
+jf = os.path.join(here, "src", "i18n_en.json")
+ui = ui.replace("__I18N_EN__", json.dumps(json.load(open(jf, encoding="utf-8")), ensure_ascii=False) if os.path.exists(jf) else "{}")
 # tipografía de la marca (Audiowide, licencia OFL) incrustada para que funcione sin internet
 ff = os.path.join(here, "src", "audiowide.woff2")
 ui = ui.replace("__BRAND_FONT__", ("data:font/woff2;base64," + base64.b64encode(open(ff, "rb").read()).decode()) if os.path.exists(ff) else "")
