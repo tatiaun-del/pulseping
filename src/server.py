@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.9"
+VERSION = "2.0"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "__UPDATE_URL__"
 HTML = r"""__UI_HTML__"""
@@ -804,6 +804,13 @@ def _parse_onvif(txt, src):
         return None
     xaddrs = _tag(txt, "XAddrs").split()
     scopes = _tag(txt, "Scopes").split()
+    types = _tag(txt, "Types")
+    # WS-Discovery también lo contestan impresoras y PCs Windows: solo vale si es ONVIF de verdad
+    is_onvif = (any(sc.lower().startswith("onvif://www.onvif.org") for sc in scopes)
+                or re.search(r"NetworkVideo|onvif", types, re.I)
+                or any("onvif" in x.lower() for x in xaddrs))
+    if not is_onvif or re.search(r"Print|Scan", types, re.I):
+        return None
     d = {"source": ["ONVIF"], "xaddrs": xaddrs}
     for sc in scopes:
         m = re.match(r"onvif://www\.onvif\.org/(\w+)/(.+)", sc)

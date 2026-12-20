@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "1.9"
+VERSION = "2.0"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -834,7 +834,7 @@ function devType(c){
   const t=((c.model||"")+" "+(c.name||"")+" "+(c.server||"")).toUpperCase();
   if(/NVR|DVR|XVR|HVR|RECORDER|GRABADOR|DS-7|DS-9|DHI-NVR|IVSS/.test(t)) return "Grabador";
   if(/ROUTER|GATEWAY|SWITCH|\bAP\b|ACCESS POINT|TP-LINK|NETGEAR|MIKROTIK|FRITZ|LIVEBOX|\bHGU\b|\bONT\b|MODEM/.test(t)) return "Red";
-  if(/PRINTER|IMPRES/.test(t)) return "Impresora";
+  if(/PRINTER|IMPRES|LASERJET|OFFICEJET|DESKJET|ENVY|EPSON|BROTHER|CANON|KYOCERA|RICOH|XEROX|LEXMARK|PIXMA|WORKFORCE/.test(t)) return "Impresora";
   if(/\bTV\b|CHROMECAST|ROKU|SONOS/.test(t)) return "Multimedia";
   if((c.source||[]).some(x=>/SADP|Dahua|ONVIF|XMeye|RTSP/i.test(x))||/IPC|CAM|DS-2C|DH-IPC|IPC-/.test(t)) return "Cámara";
   if(CAMVEND.test(((c.vendor||"")+" "+t).toUpperCase())) return "Cámara";
@@ -2304,6 +2304,13 @@ def _parse_onvif(txt, src):
         return None
     xaddrs = _tag(txt, "XAddrs").split()
     scopes = _tag(txt, "Scopes").split()
+    types = _tag(txt, "Types")
+    # WS-Discovery también lo contestan impresoras y PCs Windows: solo vale si es ONVIF de verdad
+    is_onvif = (any(sc.lower().startswith("onvif://www.onvif.org") for sc in scopes)
+                or re.search(r"NetworkVideo|onvif", types, re.I)
+                or any("onvif" in x.lower() for x in xaddrs))
+    if not is_onvif or re.search(r"Print|Scan", types, re.I):
+        return None
     d = {"source": ["ONVIF"], "xaddrs": xaddrs}
     for sc in scopes:
         m = re.match(r"onvif://www\.onvif\.org/(\w+)/(.+)", sc)

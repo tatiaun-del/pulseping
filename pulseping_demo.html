@@ -796,7 +796,7 @@ function devType(c){
   const t=((c.model||"")+" "+(c.name||"")+" "+(c.server||"")).toUpperCase();
   if(/NVR|DVR|XVR|HVR|RECORDER|GRABADOR|DS-7|DS-9|DHI-NVR|IVSS/.test(t)) return "Grabador";
   if(/ROUTER|GATEWAY|SWITCH|\bAP\b|ACCESS POINT|TP-LINK|NETGEAR|MIKROTIK|FRITZ|LIVEBOX|\bHGU\b|\bONT\b|MODEM/.test(t)) return "Red";
-  if(/PRINTER|IMPRES/.test(t)) return "Impresora";
+  if(/PRINTER|IMPRES|LASERJET|OFFICEJET|DESKJET|ENVY|EPSON|BROTHER|CANON|KYOCERA|RICOH|XEROX|LEXMARK|PIXMA|WORKFORCE/.test(t)) return "Impresora";
   if(/\bTV\b|CHROMECAST|ROKU|SONOS/.test(t)) return "Multimedia";
   if((c.source||[]).some(x=>/SADP|Dahua|ONVIF|XMeye|RTSP/i.test(x))||/IPC|CAM|DS-2C|DH-IPC|IPC-/.test(t)) return "Cámara";
   if(CAMVEND.test(((c.vendor||"")+" "+t).toUpperCase())) return "Cámara";
