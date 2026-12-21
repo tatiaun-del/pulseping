@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "4.1"
+VERSION = "4.2"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -513,6 +513,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(255,166,0,.55))}
 .seg button.on{background:linear-gradient(180deg,#2b5590,#1f4373);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 #sheet{background:linear-gradient(180deg,#0E2B55,#081F40);box-shadow:0 -18px 40px rgba(0,0,0,.45)}
 
+.card:has(.dd.open),.card:has(.ddlist:not([hidden])){position:relative;z-index:35}
+#cfgcard{position:relative;z-index:6}
 .pill2 .vb{display:none}.pill2.on .vb{display:inline-flex}
 @media (max-width:380px){.kp b{font-size:18px}.kp{padding:7px 7px 6px}.kp span{font-size:10.5px}}
 /* ---- intro ---- */
