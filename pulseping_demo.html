@@ -860,7 +860,7 @@ async function refreshInfo(){
   const e=INFO.eth;
   let cls="bad", txt="Sin adaptador Ethernet";
   if(e){ if(e.carrier===false){txt="Sin enlace ("+e.name+")";}
-    else{ cls = e.ip ? "ok":"warn"; txt=(e.speed? e.speed+" Mbps · ":"")+(e.ip? e.ip+"/"+e.prefix : "sin IP"); } }
+    else{ cls = e.ip ? "ok":"warn"; txt=(e.speed? e.speed+" Mbps · ":"")+(e.ip? e.ip+"/"+e.prefix : "sin IP"); if(e.guessed) txt="Ethernet · "+e.ip; } }
   if(INFO.others_active && INFO.others_active.length && cls==="ok") cls="warn";
   const w=INFO.work; if(cls!=="ok" && w && w.ip && w.kind==="wifi"){ cls="warn"; txt="Wi‑Fi · "+w.ip+"/"+w.prefix; }
   $("#linkdot").className="dot "+cls; $("#linktxt").textContent=txt;

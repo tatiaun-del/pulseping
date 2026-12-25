@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "4.4"
+VERSION = "4.5"
 # enlace de descarga de la última versión (lo rellena build.py desde update_url.txt)
 UPDATE_URL = "https://raw.githubusercontent.com/tatiaun-del/pulseping/main/pulseping.py"
 HTML = r"""<!DOCTYPE html>
@@ -898,7 +898,7 @@ async function refreshInfo(){
   const e=INFO.eth;
   let cls="bad", txt="Sin adaptador Ethernet";
   if(e){ if(e.carrier===false){txt="Sin enlace ("+e.name+")";}
-    else{ cls = e.ip ? "ok":"warn"; txt=(e.speed? e.speed+" Mbps · ":"")+(e.ip? e.ip+"/"+e.prefix : "sin IP"); } }
+    else{ cls = e.ip ? "ok":"warn"; txt=(e.speed? e.speed+" Mbps · ":"")+(e.ip? e.ip+"/"+e.prefix : "sin IP"); if(e.guessed) txt="Ethernet · "+e.ip; } }
   if(INFO.others_active && INFO.others_active.length && cls==="ok") cls="warn";
   const w=INFO.work; if(cls!=="ok" && w && w.ip && w.kind==="wifi"){ cls="warn"; txt="Wi‑Fi · "+w.ip+"/"+w.prefix; }
   $("#linkdot").className="dot "+cls; $("#linktxt").textContent=txt;
@@ -2715,6 +2715,57 @@ def _ip_cmd_addrs():
     return res
 
 
+SIOCGIFCONF = 0x8912
+
+
+def _ifconf_addrs():
+    """Respaldo para Android moderno (sin netlink ni /sys/class/net): ioctl SIOCGIFCONF."""
+    res = {}
+    try:
+        import array
+        sz = 40 if struct.calcsize("P") == 8 else 32
+        n = 64 * sz
+        buf = array.array("B", b"\0" * n)
+        addr = buf.buffer_info()[0]
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            out = fcntl.ioctl(s.fileno(), SIOCGIFCONF, struct.pack("iP", n, addr))
+        finally:
+            s.close()
+        ln = struct.unpack("iP", out)[0]
+        b = buf.tobytes()
+        for i in range(0, ln, sz):
+            name = b[i:i + 16].split(b"\0", 1)[0].decode("ascii", "replace")
+            ip = socket.inet_ntoa(b[i + 20:i + 24])
+            if name and ip != "0.0.0.0":
+                res.setdefault(name, (ip, None))
+    except Exception:
+        pass
+    return res
+
+
+def _route_src(dst):
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect((dst, 9))
+            return s.getsockname()[0]
+        finally:
+            s.close()
+    except Exception:
+        return None
+
+
+def _route_probes():
+    """IPs de destino para preguntar al sistema por qué IP local sale el tráfico."""
+    d = ["10.255.255.255", "192.168.0.1", "192.168.1.1"]
+    try:
+        d = list(DISCOVERED.keys())[:3] + d
+    except Exception:
+        pass
+    return d
+
+
 def list_ifnames():
     names = set()
     try:
@@ -2726,6 +2777,7 @@ def list_ifnames():
     except Exception:
         pass
     names.update(_ip_cmd_addrs().keys())
+    names.update(_ifconf_addrs().keys())
     return sorted(n for n in names if not n.startswith(SKIP_PREFIX))
 
 
@@ -2790,9 +2842,34 @@ def iface_info(name, ipfallback=None, gws=None):
 
 
 def all_ifaces():
-    fb = _ip_cmd_addrs()
+    fb = _ifconf_addrs()
+    fb.update({k: v for k, v in _ip_cmd_addrs().items()})
+    for k, (ip, pf) in list(fb.items()):
+        if pf is None:
+            try:
+                fb[k] = (ip, ipaddress.IPv4Network("0.0.0.0/" + socket.inet_ntoa(_ioctl(k, SIOCGIFNETMASK)[20:24])).prefixlen)
+            except Exception:
+                fb[k] = (ip, 24)
     gws = gateways()
-    return [iface_info(n, fb, gws) for n in list_ifnames()]
+    ifs = [iface_info(n, fb, gws) for n in list_ifnames()]
+    # Android 11+ puede ocultar las tarjetas a Termux: deducir la red por la que sale el tráfico
+    known = {i["ip"] for i in ifs if i["ip"]}
+    if not any(i["kind"] == "ethernet" and i["ip"] for i in ifs):
+        for dst in _route_probes():
+            src = _route_src(dst)
+            if not src or src in known or src.startswith(("127.", "0.")):
+                continue
+            a = ipaddress.ip_address(src)
+            if not a.is_private or src.startswith("100."):
+                continue
+            known.add(src)
+            g = gws.get("eth0") if gws else None
+            ifs.append(dict(name="eth0", kind="ethernet", ip=src, prefix=24, mask="255.255.255.0", mac=None,
+                            up=True, carrier=True, speed=None, duplex=None, carrier_changes=None,
+                            rx_crc_errors=None, rx_errors=None, tx_errors=None, rx_dropped=None,
+                            rx_bytes=None, tx_bytes=None, gateway=g, index=None, guessed=True))
+            break
+    return ifs
 
 
 SELECTED_IFACE = None  # tarjeta elegida por el usuario (None = automática)
